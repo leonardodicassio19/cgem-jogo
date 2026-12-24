@@ -35,6 +35,8 @@
   body {
     margin: 0;
     padding: 0;
+    height: 100vh;
+    overflow: hidden;
     background: radial-gradient(circle at center, #2c2018 0%, #140e0a 100%);
     background-size: cover;
     background-position: center;
@@ -542,6 +544,8 @@
   #tela-inicial-capa {
     position: fixed;
     inset: 0;
+    height: 100vh;
+    overflow: hidden;
     z-index: 300;
     display: flex;
     flex-direction: column;
@@ -569,7 +573,10 @@
     text-shadow: 0 3px 12px rgba(0,0,0,.85);
   }
   #tela-inicial-capa .capa-centro {
-    margin: auto 0;
+    position: absolute;
+    left: 50%;
+    bottom: 18vh;
+    transform: translateX(-50%);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1112,7 +1119,7 @@
   </div>
 </div>
 
-<header>
+<header id="game-header" style="display:none">
   <div class="title-box">
     <h1>⚔️ Castelos, Gigantes, Exércitos e Meninos</h1>
     <div class="subtitle">v7 Ilustrada • Hierarquia Medieval (Arqueiro Nv.3 &gt; Espadachim Nv.2)</div>
@@ -1129,7 +1136,7 @@
   </div>
 </header>
 
-<div class="hud-bar">
+<div class="hud-bar" id="game-hud" style="display:none">
   <div class="player-badge p1" id="badgeP1">
     <span class="p-dot"></span>
     <div>
@@ -1151,9 +1158,9 @@
   </div>
 </div>
 
-<main class="arena">
+<main class="arena" id="game-arena" style="display:none">
   <!-- Reserva Jogador 2 (Topo) -->
-  <section class="hand-zone">
+  <section class="hand-zone" id="top-hand" style="display:none">
     <div class="hand-header">
       <span id="p2HandTitle">Mão do Vermelho (IA)</span>
       <span id="p2HandCount">6 cartas</span>
@@ -1162,7 +1169,7 @@
   </section>
 
   <!-- Tabuleiro 3x3 com Losango Central -->
-  <div class="board-wrapper">
+  <div class="board-wrapper" id="game-board" style="display:none">
     <div class="board-grid" id="boardGrid">
       <svg class="diamond-svg" viewBox="0 0 300 300" preserveAspectRatio="none">
         <polygon points="150,50 250,150 150,250 50,150"
@@ -1172,7 +1179,7 @@
   </div>
 
   <!-- Reserva Jogador 1 (Base) -->
-  <section class="hand-zone">
+  <section class="hand-zone" id="bottom-hand" style="display:none">
     <div class="hand-header">
       <span>Sua Mão — Azul (P1)</span>
       <span id="p1HandCount">6 cartas</span>
@@ -5119,9 +5126,35 @@ gameOverModal.classList.add('open');
   const botaoJogar = document.getElementById('botao-jogar');
   if (botaoJogar) {
     botaoJogar.addEventListener('click', () => {
+      try {
+        const espadaAudio = new Audio('./espada.mp3');
+        const playPromise = espadaAudio.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch((error) => {
+            console.warn('Não foi possível reproduzir o efeito de espada:', error);
+          });
+        }
+      } catch (error) {
+        console.warn('Não foi possível iniciar o efeito de espada:', error);
+      }
+
       playInterfaceClick();
       const capa = document.getElementById('tela-inicial-capa');
       if (capa) capa.classList.add('oculta');
+
+      const gameHeader = document.getElementById('game-header');
+      const gameHud = document.getElementById('game-hud');
+      const gameArena = document.getElementById('game-arena');
+      const gameBoard = document.getElementById('game-board');
+      const topHand = document.getElementById('top-hand');
+      const bottomHand = document.getElementById('bottom-hand');
+      if (gameHeader) gameHeader.style.display = 'flex';
+      if (gameHud) gameHud.style.display = 'flex';
+      if (gameArena) gameArena.style.display = 'flex';
+      if (gameBoard) gameBoard.style.display = 'block';
+      if (topHand) topHand.style.display = 'flex';
+      if (bottomHand) bottomHand.style.display = 'flex';
+
       if (window.limparPreviewCartas) window.limparPreviewCartas();
       if (armySelectionModal) armySelectionModal.classList.add('open');
       updateArmyResources();
