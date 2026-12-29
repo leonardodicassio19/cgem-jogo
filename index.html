@@ -6,8 +6,14 @@
 <title>Castelos, Gigantes, Exércitos e Meninos - v7 (Edição Ilustrada)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=MedievalSharp&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=MedievalSharp&amp;family=Uncial+Antiqua&amp;display=swap" rel="stylesheet">
 <style>
+  html {
+    min-height: 100vh;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
   :root {
     --bg-wood: #1d1510;
     --bg-felt: #271d16;
@@ -38,8 +44,9 @@
   body {
     margin: 0;
     padding: 0;
-    height: 100vh;
-    overflow: hidden;
+    min-height: 100vh;
+    overflow-x: hidden;
+    overflow-y: auto;
     background: radial-gradient(circle at center, #2c2018 0%, #140e0a 100%);
     background-size: cover;
     background-position: center;
@@ -356,12 +363,15 @@
     position: absolute;
     bottom: 3px;
     left: 3px;
+    max-width: calc(100% - 6px);
     padding: 1px 5px;
     border-radius: 4px;
     color: #fff;
-    font-size: 0.62rem;
+    font-size: clamp(0.42rem, 0.5vw, 0.58rem);
     font-weight: bold;
     line-height: 1.1;
+    white-space: nowrap;
+    text-align: center;
     border: 1px solid rgba(255, 215, 0, 0.75);
     box-shadow: 0 1px 4px rgba(0,0,0,0.85);
     z-index: 3;
@@ -385,7 +395,8 @@
     border-radius: 4px;
     background: rgba(76, 29, 149, 0.92);
     color: #fff;
-    font-size: 0.48rem;
+    max-width: 100%;
+    font-size: clamp(0.38rem, 0.45vw, 0.48rem);
     font-weight: bold;
     line-height: 1.1;
     text-align: center;
@@ -401,7 +412,15 @@
     right: 3px;
     bottom: 3px;
     z-index: 5;
-    font-size: 0.7rem;
+    min-width: 16px;
+    max-width: calc(100% - 38px);
+    padding: 1px 3px;
+    border-radius: 3px;
+    background: rgba(10, 8, 6, 0.78);
+    font-size: clamp(0.38rem, 0.48vw, 0.48rem);
+    line-height: 1.1;
+    text-align: center;
+    white-space: nowrap;
     text-shadow: 0 1px 2px #000;
     pointer-events: none;
   }
@@ -410,12 +429,25 @@
     position: absolute;
     top: -11px;
     left: 50%;
+    width: clamp(15px, 1.35vw, 18px);
+    height: clamp(15px, 1.35vw, 18px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
     transform: translateX(-50%);
-    font-size: 0.95rem;
     filter: drop-shadow(0 1px 3px rgba(0,0,0,0.9));
     animation: floatCrown 1.6s infinite ease-in-out;
     z-index: 5;
     pointer-events: none;
+  }
+  .king-crown svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .jump-marker {
+    left: 4px;
+    right: auto;
   }
 
   @keyframes floatCrown {
@@ -433,6 +465,28 @@
     position: absolute;
     left: 0;
     transition: top 0.2s ease, transform 0.2s ease;
+  }
+
+  .drag-animation-card {
+    position: fixed;
+    margin: 0;
+    pointer-events: none;
+    transform: none !important;
+    transition: left 260ms ease-in-out, top 260ms ease-in-out, opacity 260ms ease;
+  }
+  .drag-animation-active { z-index: 190; }
+  .drag-animation-target { z-index: 191; }
+  .drag-animation-target.drag-target-glow {
+    animation: dragTargetGlow 650ms ease-in-out;
+  }
+  .drag-animation-target.drag-target-slide {
+    z-index: 189;
+    transition: left 320ms ease-in-out, top 320ms ease-in-out, opacity 320ms ease;
+  }
+  .card.drag-original-hidden { visibility: hidden; }
+  @keyframes dragTargetGlow {
+    0%, 100% { box-shadow: 0 0 12px #ffd700, 0 0 22px rgba(255,215,0,.8); }
+    40%, 70% { box-shadow: 0 0 24px #fff2a0, 0 0 48px #ffd700, 0 0 70px rgba(255,215,0,.95); }
   }
 
   .cell:hover .stack-container .card.buried,
@@ -525,6 +579,8 @@
     align-items: center;
     z-index: 200;
     padding: 16px;
+    overflow-y: auto;
+    overflow-x: hidden;
   }
 
   #gameOverModal {
@@ -547,15 +603,20 @@
   #tela-inicial-capa {
     position: fixed;
     inset: 0;
-    height: 100vh;
-    overflow: hidden;
+    min-height: 100vh;
+    overflow-y: auto;
+    overflow-x: hidden;
     z-index: 300;
     display: flex;
     flex-direction: column;
     align-items: center;
     background:
       linear-gradient(rgba(10, 12, 18, 0.48), rgba(10, 12, 18, 0.48)),
-      url("assets/backgrounds/bg_medieval.webp") center/cover fixed;
+      url("assets/backgrounds/bg_medieval.webp");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: cover;
+    background-attachment: fixed;
   }
   #tela-inicial-capa.oculta { display: none; }
   #tela-inicial-capa .capa-titulo-caixa {
@@ -569,14 +630,25 @@
   #tela-inicial-capa .capa-titulo {
     text-align: center;
     color: #ffd700;
-    font-family: 'MedievalSharp', cursive;
-    font-size: clamp(3rem, 6vw, 5.5rem);
-    font-weight: 900;
+    font-family: 'Uncial Antiqua', 'MedievalSharp', serif;
+    font-size: clamp(1.5rem, 5vw, 5.5rem);
+    line-height: 1.12;
+    font-weight: 400;
     text-transform: none;
+    overflow-wrap: anywhere;
     text-shadow:
-      3px 3px 0 #3b2414,
-      5px 5px 10px rgba(0,0,0,.95),
-      0 0 14px rgba(0,0,0,.9);
+      1px 1px 0 #1b1008,
+      -1px -1px 0 #1b1008,
+      2px 3px 0 #3b2414,
+      3px 4px 8px rgba(0,0,0,.9);
+  }
+  #tela-inicial-capa .capa-titulo-inicial {
+    color: #b22222;
+    display: inline-block;
+    font-size: 1.9em;
+    line-height: 0.75;
+    vertical-align: -0.1em;
+    margin-right: 0.06em;
   }
   #tela-inicial-capa .capa-centro {
     position: absolute;
@@ -697,8 +769,15 @@
     }
 
     .card-lvl-badge {
-      font-size: 0.55rem;
-      padding: 1px 4px;
+      font-size: clamp(0.38rem, 1.25vw, 0.48rem);
+      padding: 1px 3px;
+    }
+    .ability-card-seal {
+      font-size: clamp(0.34rem, 1.1vw, 0.42rem);
+    }
+    .card-faction-icon {
+      max-width: calc(100% - 34px);
+      font-size: clamp(0.34rem, 1.1vw, 0.42rem);
     }
   }
   body[class*="theme-"] {
@@ -821,7 +900,8 @@
     max-width: 1120px;
     max-height: 92vh;
     padding: 18px;
-    overflow: hidden;
+    overflow-x: hidden;
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
   }
@@ -1004,9 +1084,10 @@
     overflow: hidden;
   }
   .mercenary-card-preview img {
-    max-width: 78px;
-    max-height: 92px;
-    object-fit: contain;
+    width: 78px;
+    height: 92px;
+    object-fit: cover;
+    object-position: center;
   }
 
   #startMercenaryDeck {
@@ -1117,7 +1198,7 @@
 
 <div id="tela-inicial-capa" aria-label="Tela inicial">
   <div class="capa-titulo-caixa">
-    <div class="capa-titulo">Castelos, Gigantes, Exércitos e Meninos</div>
+    <div class="capa-titulo"><span class="capa-titulo-inicial">C</span>astelos, Gigantes, Exércitos e Meninos</div>
   </div>
   <div class="capa-centro">
     <div class="capa-espadas" aria-hidden="true">⚔️</div>
@@ -1132,9 +1213,9 @@
   </div>
   <div class="controls-bar">
     <select id="modeSelect" title="Modo de Jogo">
-      <option value="ai-casual">1P vs IA (Casual)</option>
-      <option value="ai-aggressive">1P vs IA (Agressiva)</option>
-      <option value="pvp">2 Jogadores (Local)</option>
+      <option value="ai-casual">Casual</option>
+      <option value="ai-aggressive">Agressiva</option>
+      <option value="ai-expert">Expert</option>
     </select>
     <button id="undoBtn" title="Desfazer jogada (Z)" disabled>↩ Desfazer</button>
     <button id="rulesBtn">📜 Regras</button>
@@ -1206,7 +1287,7 @@
     <div class="h-item"><strong>Nv.2</strong> ⚔️ ESP</div>
     <span>&gt;</span>
     <div class="h-item"><strong>Nv.1</strong> 👦 MEN</div>
-    <div class="h-item" style="border:1px solid var(--gold-dim);color:var(--gold-bright);">👦 MEN toma 🏰 CAS e 👹 GIG • Sobre 🏰 CAS vira Rei Menino (1+👑) imune e móvel</div>
+    <div class="h-item" style="border:1px solid var(--gold-dim);color:var(--gold-bright);">MEN toma CAS e GIG • Sobre CAS vira Rei Menino (1) imune e móvel</div>
   </div>
 </main>
 
@@ -1359,7 +1440,7 @@
       <li><strong>Hierarquia de Força:</strong> Castelo (6) &gt; Gigante (5) &gt; Cavaleiro (4) &gt; <strong>Arqueiro (3)</strong> &gt; <strong>Espadachim (2)</strong> &gt; Menino (1).</li>
       <li><strong>Golpe do Menino:</strong> O Menino (Nv. 1) captura o <strong>Castelo</strong> (aliado ou inimigo) e o <strong>Gigante</strong> inimigo.</li>
       <li><strong>Peças Fixas no Tabuleiro:</strong> Uma vez colocada no tabuleiro, <strong>nenhuma carta pode ser movida</strong>.</li>
-      <li><strong>Rei Menino (1+👑):</strong> Ao sobrepor um Castelo, a carta do Menino transforma-se no <strong>Rei Menino</strong> e ganha <strong>imunidade total</strong>. Ele é a <strong>única peça</strong> que pode se mover no tabuleiro para qualquer casa válida (inclusive quando as reservas zerarem!). Ao deixar o Castelo, volta a ser o <strong>Menino</strong> comum e perde a imunidade (exceto se pousar diretamente em outro Castelo).</li>
+      <li><strong>Rei Menino (1):</strong> Ao sobrepor um Castelo, a carta do Menino transforma-se no <strong>Rei Menino</strong> e ganha <strong>imunidade total</strong>. Ele é a <strong>única peça</strong> que pode se mover no tabuleiro para qualquer casa válida (inclusive quando as reservas zerarem!). Ao deixar o Castelo, volta a ser o <strong>Menino</strong> comum e perde a imunidade (exceto se pousar diretamente em outro Castelo).</li>
       <li><strong>Resgate de Prisioneiros:</strong> Ao capturar uma carta inimiga, todas as suas cartas presas naquela pilha voltam imediatamente para sua mão prontas para jogar.</li>
       <li><strong>Pontuação (+10 pts):</strong> Formar uma linha de 3 cartas suas no topo (horizontal, vertical ou diagonal) dá <strong>+10 pontos</strong> sem encerrar a partida.</li>
       <li><strong>Fim de Jogo por Quadrado:</strong> Fechar qualquer quadrado de 4 casas no topo (os quatro blocos 2×2 ou o losango central) encerra a partida imediatamente (sem bônus). Vence quem tiver mais pontos; em caso de empate, vence quem fechou o quadrado.</li>
@@ -1981,12 +2062,12 @@ function resolveCardAbility(timing, context, gameState) {
     return [...new Set(permitidos)];
   }
   const PIECE_DEFS = [
-    { type: 'CAS', name: 'Castelo',    level: 6, icon: '🏰' },
-    { type: 'GIG', name: 'Gigante',    level: 5, icon: '👹' },
-    { type: 'CAV', name: 'Cavaleiro',  level: 4, icon: '🐴' },
-    { type: 'ARQ', name: 'Arqueiro',   level: 3, icon: '🏹' },
-    { type: 'ESP', name: 'Espadachim', level: 2, icon: '⚔️' },
-    { type: 'MEN', name: 'Menino',     level: 1, icon: '👦' }
+    { type: 'CAS', name: 'Castelo',    level: 6, icon: 'CAS' },
+    { type: 'GIG', name: 'Gigante',    level: 5, icon: 'GIG' },
+    { type: 'CAV', name: 'Cavaleiro',  level: 4, icon: 'CAV' },
+    { type: 'ARQ', name: 'Arqueiro',   level: 3, icon: 'ARQ' },
+    { type: 'ESP', name: 'Espadachim', level: 2, icon: 'ESP' },
+    { type: 'MEN', name: 'Menino',     level: 1, icon: 'MEN' }
   ];
   const LINES = [
     [0,1,2], [3,4,5], [6,7,8],
@@ -2001,6 +2082,7 @@ function resolveCardAbility(timing, context, gameState) {
   ];
   const DIAMOND_INDICES = new Set([1, 3, 5, 7]);
   let aiTimer = null;
+  let dragAnimation = null;
   let cardUidCounter = 0;
   let state = {
     mode: 'ai-casual',
@@ -2091,7 +2173,11 @@ function resolveCardAbility(timing, context, gameState) {
 
   function getPlayerName(player) {
     if (state.mode === 'pvp') return player === 1 ? 'Azul (P1)' : 'Vermelho (P2)';
-    const aiTag = state.mode === 'ai-aggressive' ? 'IA Difícil' : 'IA';
+    const aiTag = state.mode === 'ai-expert'
+      ? 'IA Expert'
+      : state.mode === 'ai-aggressive'
+        ? 'IA Agressiva'
+        : 'IA Casual';
     if (player === 1) return isAIPlayer(1) ? `Azul (${aiTag})` : 'Azul (P1)';
     return isAIPlayer(2) ? `Vermelho (${aiTag})` : 'Vermelho (Você)';
   }
@@ -2449,7 +2535,7 @@ function resolveCardAbility(timing, context, gameState) {
     updateUndoButton();
   }
   function undoMove() {
-    if (state.history.length === 0) return;
+    if (dragAnimation || state.history.length === 0) return;
     if (aiTimer) {
       clearTimeout(aiTimer);
       aiTimer = null;
@@ -2497,6 +2583,7 @@ function resolveCardAbility(timing, context, gameState) {
   }
 
   function initGame() {
+    if (dragAnimation) return;
     state.recompensaEntregue = false;
     window.ouroGanhoUltimaPartida = 0;
     if (window.limparPreviewCartas) window.limparPreviewCartas();
@@ -2600,8 +2687,107 @@ function resolveCardAbility(timing, context, gameState) {
     setTimeout(() => el.remove(), 2100);
   }
 
+  function animateDrag(sourceIndex, targetIndex, destinationIndex, onComplete) {
+    if (dragAnimation) return false;
+    const cells = boardGrid.querySelectorAll('.cell');
+    const sourceCell = cells[sourceIndex];
+    const targetCell = cells[targetIndex];
+    const destinationCell = cells[destinationIndex];
+    const sourceCard = sourceCell && Array.from(sourceCell.querySelectorAll('.stack-container .card')).pop();
+    const targetCard = targetCell && Array.from(targetCell.querySelectorAll('.stack-container .card')).pop();
+    if (!sourceCard || !targetCard || !destinationCell) {
+      onComplete();
+      return true;
+    }
+
+    const getPosition = element => {
+      const rect = element.getBoundingClientRect();
+      return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
+    };
+    const cloneAt = (card, position, role) => {
+      const clone = card.cloneNode(true);
+      clone.classList.remove('selected', 'buried');
+      clone.classList.add('drag-animation-card', role);
+      clone.setAttribute('aria-hidden', 'true');
+      clone.querySelectorAll('[id]').forEach(el => {
+        const oldId = el.id;
+        const newId = `drag-${sourceIndex}-${targetIndex}-${role}-${oldId}`;
+        el.id = newId;
+        clone.querySelectorAll('[fill], [stroke]').forEach(paint => {
+          ['fill', 'stroke'].forEach(attr => {
+            if (paint.getAttribute(attr) === `url(#${oldId})`) paint.setAttribute(attr, `url(#${newId})`);
+          });
+        });
+      });
+      Object.assign(clone.style, {
+        left: `${position.left}px`, top: `${position.top}px`,
+        width: `${position.width}px`, height: `${position.height}px`, zIndex: ''
+      });
+      document.body.appendChild(clone);
+      return clone;
+    };
+    const sourcePosition = getPosition(sourceCard);
+    const targetPosition = getPosition(targetCard);
+    const destinationPosition = getPosition(destinationCell);
+    const endPosition = {
+      left: destinationPosition.left + (destinationPosition.width - sourcePosition.width) / 2,
+      top: destinationPosition.top + (destinationPosition.height - sourcePosition.height) / 2
+    };
+    const active = cloneAt(sourceCard, sourcePosition, 'drag-animation-active');
+    const target = cloneAt(targetCard, targetPosition, 'drag-animation-target');
+    target.classList.add('drag-target-glow');
+    sourceCard.classList.add('drag-original-hidden');
+    targetCard.classList.add('drag-original-hidden');
+    dragAnimation = { active, target, sourceCard, targetCard };
+    if (aiTimer) {
+      clearTimeout(aiTimer);
+      aiTimer = null;
+    }
+
+    const activeNeedsMove = sourceIndex !== destinationIndex;
+    if (activeNeedsMove) {
+      active.getBoundingClientRect();
+      active.style.left = `${endPosition.left}px`;
+      active.style.top = `${endPosition.top}px`;
+    }
+    if (targetIndex === destinationIndex) {
+      target.style.left = `${targetPosition.left + 12}px`;
+      target.style.top = `${targetPosition.top + 12}px`;
+    }
+
+    setTimeout(() => {
+      target.classList.remove('drag-target-glow');
+      target.classList.add('drag-target-slide');
+      target.style.left = `${endPosition.left}px`;
+      target.style.top = `${endPosition.top}px`;
+      target.style.opacity = '0.72';
+      setTimeout(() => {
+        active.remove();
+        target.remove();
+        sourceCard.classList.remove('drag-original-hidden');
+        targetCard.classList.remove('drag-original-hidden');
+        dragAnimation = null;
+        onComplete();
+      }, 320);
+    }, 650);
+    return true;
+  }
+
+  document.addEventListener('click', e => {
+    if (dragAnimation) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  }, true);
+  document.addEventListener('dblclick', e => {
+    if (dragAnimation) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  }, true);
+
   function executeMove(player, source, sourceIndex, targetCellIdx) {
-    if (state.gameOver) return false;
+    if (state.gameOver || dragAnimation) return false;
     let piece = null;
     let jumpInfo = null;
     const wasKingMove = source === 'board' && isKingAt(state.board, sourceIndex);
@@ -2647,6 +2833,7 @@ function resolveCardAbility(timing, context, gameState) {
     if (!isAIPlayer(player)) {
       pushHistory();
     }
+    const finishMove = () => {
     state.rescuedIds.clear();
 
     if (source === 'hand') {
@@ -2677,7 +2864,7 @@ function resolveCardAbility(timing, context, gameState) {
       if (rescuedCount > 0) {
         showToast(`✨ Resgate Heroico! ${rescuedCount} aliado(s) voltou(aram) para a mão!`);
       } else if (nowKing) {
-        showToast('👑 Menino coroado Rei Menino! Imune e livre para mover.');
+        showToast('Menino coroado Rei Menino! Imune e livre para mover.');
       }
     } else if (jumpInfo) {
       const sourceStack = state.board[sourceIndex];
@@ -2698,8 +2885,6 @@ function resolveCardAbility(timing, context, gameState) {
         actingPiece
       ];
 
-      const labelMove = jumpInfo.kind === 'duel' ? '⚔️ Duelo de Iguais!' : '⚡ Revés Tático!';
-      showToast(`${labelMove} ${actingPiece.name} levou toda a pilha e aprisionou ${draggedDefender.name}!`);
     } else {
       state.board[sourceIndex].pop();
       const targetStack = state.board[targetCellIdx];
@@ -2728,9 +2913,9 @@ function resolveCardAbility(timing, context, gameState) {
       if (rescuedCount > 0) {
         showToast(`✨ Resgate Heroico! ${rescuedCount} aliado(s) voltou(aram) para a mão!`);
       } else if (!nowKing) {
-        showToast('👑 Rei Menino deixou o Castelo e voltou a ser Menino!');
+        showToast('Rei Menino deixou o Castelo e voltou a ser Menino!');
       } else {
-        showToast('👑 Rei Menino moveu-se para outro Castelo!');
+        showToast('Rei Menino moveu-se para outro Castelo!');
       }
     }
 
@@ -2808,6 +2993,14 @@ function resolveCardAbility(timing, context, gameState) {
       aiTimer = setTimeout(runAITurn, 500);
     }
     return true;
+    };
+    if (jumpInfo) {
+      const defender = getTopPiece(jumpInfo.over);
+      const labelMove = jumpInfo.kind === 'duel' ? 'Duelo de Iguais!' : 'Revés Tático!';
+      showToast(`${labelMove} ${piece.name} levou toda a pilha e aprisionou ${defender.name}!`);
+      return animateDrag(sourceIndex, jumpInfo.over, targetCellIdx, finishMove);
+    }
+    return finishMove();
   }
 
   function evaluateLines(player) {
@@ -3165,7 +3358,7 @@ gameOverModal.classList.add('open');
   function runAITurn() {
     const aiPlayer = state.turn;
     const oppPlayer = aiPlayer === 1 ? 2 : 1;
-    if (state.gameOver || !isAIPlayer(aiPlayer)) return;
+    if (state.gameOver || dragAnimation || !isAIPlayer(aiPlayer)) return;
 
     const moves = getAllLegalMoves(aiPlayer);
     if (moves.length === 0) {
@@ -3258,6 +3451,101 @@ gameOverModal.classList.add('open');
         }
       }
     }
+    if (state.mode === 'ai-expert') {
+      let bestScore = -Infinity;
+      const reserveDiff = state.hands[aiPlayer].length - state.hands[oppPlayer].length;
+
+      for (const m of moves) {
+        let score = Math.random() * 2;
+        const targetTop = getTopPiece(m.target);
+        const dragged = m.over !== undefined ? getTopPiece(m.over) : null;
+
+        if (m.ambush) {
+          score += 520;
+          if (m.moveType === 'ottomanCannon' || m.moveType === 'mirm_gigante') score += 180;
+          if (m.moveType === 'ferasAmbush' || m.moveType === 'gaulesAmbush') score += 140;
+          if (m.moveType === 'amazonasSwap' || m.moveType === 'greekCharge') score += 110;
+          if (targetTop && targetTop.owner === oppPlayer) {
+            score += 240 + targetTop.level * 18;
+          }
+          if (dragged && dragged.owner === oppPlayer) score += 180 + dragged.level * 12;
+        } else if (m.over !== undefined) {
+          score += 150 + (dragged ? dragged.level * 22 : 0);
+          const freedOwn = state.board[m.over].filter(c => c.owner === aiPlayer).length - 1;
+          const freedEnemy = state.board[m.over].filter(c => c.owner === oppPlayer).length;
+          score += Math.max(0, freedOwn) * 26 - freedEnemy * 22;
+          if (dragged && dragged.owner === oppPlayer) score += 220;
+        } else {
+          if (targetTop && targetTop.owner === oppPlayer) {
+            score += 180 + targetTop.level * 24;
+            const rescued = state.board[m.target].filter(c => c.owner === aiPlayer).length;
+            score += rescued * 28;
+          }
+          if (m.piece.type === 'MEN' && targetTop && targetTop.type === 'CAS') {
+            score += 260;
+          }
+          if (m.source === 'board') {
+            score += 90;
+            const ownBuried = state.board[m.sourceIndex].filter(c => c.owner === aiPlayer).length - 1;
+            score -= ownBuried * 12;
+          } else if (m.source === 'hand') {
+            score -= 45;
+            if (reserveDiff >= 2) score -= 70;
+            if (reserveDiff <= 0) score += 35;
+          }
+        }
+
+        const simTops = Array.from({ length: 9 }, (_, idx) => {
+          if (idx === m.target) return m.piece;
+          if (m.over !== undefined && idx === m.over) return null;
+          if (m.source === 'board' && idx === m.sourceIndex) {
+            const stack = state.board[idx];
+            return stack.length > 1 ? stack[stack.length - 2] : null;
+          }
+          return getTopPiece(idx);
+        });
+
+        LINES.forEach((line, lIdx) => {
+          if (line.every(idx => simTops[idx] && simTops[idx].owner === aiPlayer) && !state.scoredLines[aiPlayer].has(lIdx)) {
+            score += 120;
+          }
+        });
+
+        const aiSquares = SQUARES.filter(sq =>
+          sq.every(idx => simTops[idx] && simTops[idx].owner === aiPlayer)
+        ).length;
+        if (aiSquares > 0) {
+          score += reserveDiff >= 0 ? 260 : 180;
+        }
+
+        SQUARES.forEach(sq => {
+          if (sq.includes(m.target) || (m.over !== undefined && sq.includes(m.over))) {
+            const oppCount = sq.filter(idx => getTopPiece(idx) && getTopPiece(idx).owner === oppPlayer).length;
+            if (oppCount >= 2) score += 130 + oppCount * 35;
+
+            const aiCount = sq.filter(idx => simTops[idx] && simTops[idx].owner === aiPlayer).length;
+            if (oppCount > 0 && aiCount >= 2) score += 95;
+          }
+        });
+
+        if (reserveDiff > 0) {
+          if (m.source === 'hand') score -= 55 + reserveDiff * 18;
+          if (m.source === 'board') score += 35 + reserveDiff * 8;
+        } else if (reserveDiff < 0) {
+          if (targetTop && targetTop.owner === oppPlayer) score += 90;
+          if (m.source === 'hand') score += 25;
+        }
+
+        if (state.hands[oppPlayer].length <= 1 && m.source === 'hand') {
+          score += 80;
+        }
+
+        if (score > bestScore) {
+          bestScore = score;
+          bestMove = m;
+        }
+      }
+    }
     if (bestMove.source === 'gaulesAmbush') {
       state.gaulesAmbushActive = true;
       state.gaulesAmbushSource = bestMove.sourceIndex;
@@ -3334,15 +3622,40 @@ gameOverModal.classList.add('open');
     const side = piece.owner === 2 ? 'red' : 'blue';
     const imgSrc = resolveCardImage({ ...piece, isKing }, side);
     const fallbackSrc = CARD_IMAGES[imgKey] || '';
-    const dispLevel = isKing ? 'Nv.1👑' : `Nv.${piece.level}`;
+    const dispLevel = isKing ? 'Nv.1' : `Nv.${piece.level}`;
     const dispName = isKing
       ? ((piece.factionKey === 'mirmidoes' || piece.faction === 'mirmidoes' || piece.originFaction === 'mirmidoes') ? 'Aquiles' : 'Rei Menino')
       : piece.name;
-    card.title = `${dispName} (${dispLevel})${canJump ? ' • ⚡ Salto disponível!' : ''}`;
+    card.title = `${dispName} (${dispLevel})${canJump ? ' • Raio do Revés disponível!' : ''}`;
     const ability = piece.abilityId ? CARD_ABILITIES[piece.abilityId] : null;
+    const crownSvg = `
+      <svg viewBox="0 0 24 24" role="img" aria-label="Coroa do Rei Menino">
+        <defs>
+          <linearGradient id="crownGold" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#FFF2A0"/>
+            <stop offset="0.45" stop-color="#FFD700"/>
+            <stop offset="1" stop-color="#A87816"/>
+          </linearGradient>
+        </defs>
+        <path d="M3 7l4 4 5-7 5 7 4-4-2 11H5L3 7z" fill="url(#crownGold)" stroke="#FFF6B0" stroke-width=".8"/>
+        <circle cx="3" cy="7" r="1.2" fill="#FFD700"/>
+        <circle cx="12" cy="4" r="1.3" fill="#FFF2A0"/>
+        <circle cx="21" cy="7" r="1.2" fill="#D4AF37"/>
+      </svg>`;
+    const boltSvg = `
+      <svg viewBox="0 0 24 24" role="img" aria-label="Raio do Revés">
+        <defs>
+          <linearGradient id="boltGold" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#FFF2A0"/>
+            <stop offset="0.5" stop-color="#FFD700"/>
+            <stop offset="1" stop-color="#D4AF37"/>
+          </linearGradient>
+        </defs>
+        <path d="M14.2 1.8L5.4 13.2h5.8l-1.5 9 9-12.8h-6l1.5-7.6z" fill="url(#boltGold)" stroke="#FFF6B0" stroke-width=".55"/>
+      </svg>`;
     card.innerHTML = `
-      ${isKing ? '<div class="king-crown">👑</div>' : ''}
-      ${canJump ? '<div class="king-crown" style="left:4px;right:auto;">⚡</div>' : ''}
+      ${isKing ? `<div class="king-crown">${crownSvg}</div>` : ''}
+      ${canJump ? `<div class="king-crown jump-marker">${boltSvg}</div>` : ''}
       ${piece.icon ? `<span class="card-faction-icon">${piece.icon}</span>` : ''}
       <img class="card-art" src="${imgSrc}" data-fallback="${fallbackSrc}" alt="${dispName}" draggable="false" onerror="this.onerror=null;this.src=this.dataset.fallback;" />
       <span class="card-lvl-badge">${dispLevel}</span>
@@ -3590,14 +3903,14 @@ gameOverModal.classList.add('open');
       } else if (state.selected && state.selected.source === 'board') {
         const isSelKing = isKingAt(state.board, state.selected.index);
         statusBanner.innerHTML = isSelKing
-          ? `👑 <strong>Rei Menino selecionado!</strong> Escolha uma casa destacada.`
-          : `⚡ <strong>Salto selecionado!</strong> Clique na casa vazia em linha reta atrás do rival para arrastá-lo.`;
+          ? `<strong>Rei Menino selecionado!</strong> Escolha uma casa destacada.`
+          : `<strong>Raio do Revés selecionado!</strong> Clique na casa vazia em linha reta atrás do rival para arrastá-lo.`;
       } else if (state.selected) {
         statusBanner.innerHTML = `<strong>${pName}:</strong> Selecione uma casa destacada no tabuleiro.`;
       } else if (hasJump) {
-        statusBanner.innerHTML = `Vez de <strong>${pName}</strong>. Jogue da mão ou clique numa peça com <strong>⚡</strong> para salto com arrasto!`;
+        statusBanner.innerHTML = `Vez de <strong>${pName}</strong>. Jogue da mão ou clique numa peça marcada com o <strong>Raio do Revés</strong> para salto com arrasto!`;
       } else if (hasKing) {
-        statusBanner.innerHTML = `Vez de <strong>${pName}</strong>. Escolha uma carta da mão ou mova seu Rei Menino (1+👑).`;
+        statusBanner.innerHTML = `Vez de <strong>${pName}</strong>. Escolha uma carta da mão ou mova seu Rei Menino (1).`;
       } else {
         statusBanner.innerHTML = `Vez de <strong>${pName}</strong>. Escolha uma carta da mão.`;
       }
@@ -3945,6 +4258,7 @@ gameOverModal.classList.add('open');
   }
 
   function executeMirmSpecial(targetIndex) {
+    if (dragAnimation) return false;
     const sourceIndex = state.mirmSpecialSource;
     const kind = state.mirmSpecialKind;
     if (sourceIndex === null || !state.mirmSpecialTargets.includes(targetIndex)) return false;
@@ -3953,6 +4267,7 @@ gameOverModal.classList.add('open');
     pushHistory();
     const player = sourceStack[sourceStack.length - 1].owner;
 
+    const finishMirm = () => {
     if (kind === 'mirm_cavaleiro') {
       const targetStack = state.board[targetIndex];
       state.board[sourceIndex] = targetStack;
@@ -3976,15 +4291,22 @@ gameOverModal.classList.add('open');
     state.selected = null;
     finishSpecialTurn(player);
     return true;
+    };
+    if (kind !== 'mirm_cavaleiro') {
+      return animateDrag(sourceIndex, targetIndex, sourceIndex, finishMirm);
+    }
+    return finishMirm();
   }
 
   function executeGaulesAmbush(targetIndex) {
+    if (dragAnimation) return false;
     const sourceIndex = state.gaulesAmbushSource;
     if (sourceIndex === null || !state.gaulesAmbushTargets.includes(targetIndex)) return false;
     const targetStack = state.board[targetIndex];
     if (!targetStack.length) return false;
 
     pushHistory();
+    const finishGaules = () => {
     const draggedStack = targetStack.splice(0);
     const enemy = draggedStack.pop();
     if (!enemy) return false;
@@ -4001,8 +4323,6 @@ gameOverModal.classList.add('open');
     state.gaulesAmbushTargets = [];
     state.selected = null;
     evaluateLines(gaulesPlayer);
-    showToast(`Emboscada Gaulesa! ${enemy.name} foi capturado sob a carta Gaulesa.`);
-
     const closedSquare = checkSquareClosure(gaulesPlayer);
     if (closedSquare) {
       finishGame(gaulesPlayer);
@@ -4030,15 +4350,20 @@ gameOverModal.classList.add('open');
       aiTimer = setTimeout(runAITurn, 500);
     }
     return true;
+    };
+    showToast(`Emboscada Gaulesa! ${getTopPiece(targetIndex).name} foi capturado sob a carta Gaulesa.`);
+    return animateDrag(sourceIndex, targetIndex, sourceIndex, finishGaules);
   }
 
   function executeFerasAmbush(targetIndex) {
+    if (dragAnimation) return false;
     const sourceIndex = state.ferasAmbushSource;
     if (sourceIndex === null || !state.ferasAmbushTargets.includes(targetIndex)) return false;
     const targetStack = state.board[targetIndex];
     if (!targetStack.length) return false;
 
     pushHistory();
+    const finishFeras = () => {
     const draggedStack = targetStack.splice(0);
     const enemy = draggedStack.pop();
     if (!enemy) return false;
@@ -4055,8 +4380,6 @@ gameOverModal.classList.add('open');
     state.ferasAmbushTargets = [];
     state.selected = null;
     evaluateLines(ferasPlayer);
-    showToast(`Bote da Fera! ${enemy.name} foi capturado sob o Gigante.`);
-
     const closedSquare = checkSquareClosure(ferasPlayer);
     if (closedSquare) {
       finishGame(ferasPlayer);
@@ -4083,6 +4406,9 @@ gameOverModal.classList.add('open');
       aiTimer = setTimeout(runAITurn, 500);
     }
     return true;
+    };
+    showToast(`Bote da Fera! ${getTopPiece(targetIndex).name} foi capturado sob o Gigante.`);
+    return animateDrag(sourceIndex, targetIndex, sourceIndex, finishFeras);
   }
 
   function executeAmazonasSwap(targetIndex) {
@@ -4175,12 +4501,14 @@ gameOverModal.classList.add('open');
   }
 
   function executeGreekCharge(targetIndex) {
+    if (dragAnimation) return false;
     const sourceIndex = state.greekChargeSource;
     if (sourceIndex === null || !state.greekChargeTargets.includes(targetIndex)) return false;
     const targetStack = state.board[targetIndex];
     if (!targetStack.length) return false;
     pushHistory();
 
+    const finishGreek = () => {
     const sourceStack = state.board[sourceIndex];
     const cavalry = sourceStack.pop();
     const sourceCaptured = sourceStack.splice(0);
@@ -4196,8 +4524,6 @@ gameOverModal.classList.add('open');
     state.greekChargeSource = null;
     state.greekChargeTargets = [];
     state.selected = null;
-    showToast(`Carga de Plateias! ${cavalry.name} ocupou a casa do Espadachim inimigo.`);
-
     const closedSquare = checkSquareClosure(player);
     if (closedSquare) {
       finishGame(player);
@@ -4223,15 +4549,20 @@ gameOverModal.classList.add('open');
       aiTimer = setTimeout(runAITurn, 500);
     }
     return true;
+    };
+    showToast(`Carga de Plateias! ${getTopPiece(sourceIndex).name} ocupou a casa do Espadachim inimigo.`);
+    return animateDrag(sourceIndex, targetIndex, targetIndex, finishGreek);
   }
 
   function executeOttomanCannon(targetIndex) {
+    if (dragAnimation) return false;
     const sourceIndex = state.ottomanCannonSource;
     if (sourceIndex === null || !state.ottomanCannonTargets.includes(targetIndex)) return false;
     const targetStack = state.board[targetIndex];
     if (!targetStack.length) return false;
     pushHistory();
 
+    const finishOttoman = () => {
     const draggedStack = targetStack.splice(0);
     const draggedTop = draggedStack.pop();
     if (!draggedTop) return false;
@@ -4247,8 +4578,6 @@ gameOverModal.classList.add('open');
     state.ottomanCannonSource = null;
     state.ottomanCannonTargets = [];
     state.selected = null;
-    showToast(`Canhão de Longo Alcance! ${draggedTop.name} foi puxado para baixo do Gigante Otomano.`);
-
     const closedSquare = checkSquareClosure(player);
     if (closedSquare) {
       finishGame(player);
@@ -4274,6 +4603,9 @@ gameOverModal.classList.add('open');
       aiTimer = setTimeout(runAITurn, 500);
     }
     return true;
+    };
+    showToast(`Canhão de Longo Alcance! ${getTopPiece(targetIndex).name} foi puxado para baixo do Gigante Otomano.`);
+    return animateDrag(sourceIndex, targetIndex, sourceIndex, finishOttoman);
   }
 
   function executeBushido(player = state.turn) {
@@ -4332,7 +4664,7 @@ gameOverModal.classList.add('open');
   }
 
   function handleCellClick(cellIdx) {
-    if (state.gameOver) return;
+    if (state.gameOver || dragAnimation) return;
     if (isAIPlayer(state.turn)) return;
     const kingHere = isKingAt(state.board, cellIdx);
     const top = getTopPiece(cellIdx);
@@ -4538,11 +4870,11 @@ gameOverModal.classList.add('open');
 
     if (top) {
       if (kingHere) {
-        showToast('👑 Este Rei Menino pertence ao oponente e está imune!');
+        showToast('Este Rei Menino pertence ao oponente e está imune!');
       } else if (top.owner === state.turn) {
         showToast('🔒 Esta carta não tem salto (Revés/Duelo) disponível agora.');
       } else {
-        showToast('🔒 Selecione uma carta da sua mão ou uma peça sua com ⚡.');
+        showToast('Selecione uma carta da sua mão ou uma peça sua marcada com o Raio do Revés.');
       }
     } else {
       showToast('Selecione uma carta da sua mão primeiro.');
@@ -4554,7 +4886,14 @@ gameOverModal.classList.add('open');
       undoMove();
     }
   });
-  modeSelect.addEventListener('change', initGame);
+  modeSelect.addEventListener('change', () => {
+    if (dragAnimation) {
+      modeSelect.value = state.mode;
+      return;
+    }
+    state.mode = modeSelect.value;
+    initGame();
+  });
   colorSelect.addEventListener('change', initGame);
   newGameBtn.addEventListener('click', initGame);
   undoBtn.addEventListener('click', undoMove);
@@ -4913,22 +5252,7 @@ gameOverModal.classList.add('open');
 
   createHand = function(player) {
     const levelTypes = { 1: 'MEN', 2: 'ESP', 3: 'ARQ', 4: 'CAV', 5: 'GIG', 6: 'CAS' };
-    const levelIcons = { 1: '👦', 2: '⚔️', 3: '🏹', 4: '🐴', 5: '👹', 6: '🏰' };
-    const factionIcons = {
-      reinoClassico: '🏰',
-      gauleses: '🛡️',
-      ferasEBestas: '🐺',
-      zulus: '🪶',
-      vikings: '⚔️',
-      amazonas: '🏹',
-      egipcios: '𓂀',
-      gregos: '🏛️',
-      romanos: '🦅',
-      otomanos: '☪',
-      japoneses: '⛩️',
-      mirmidoes: '🐉'
-    };
-
+    const levelIcons = { 1: 'MEN', 2: 'ESP', 3: 'ARQ', 4: 'CAV', 5: 'GIG', 6: 'CAS' };
     let factionKey;
     let cards;
 
@@ -4985,7 +5309,6 @@ gameOverModal.classList.add('open');
       const originSource = card.originFaction || card.faction || key;
       const resolvedFaction = resolveFactionKey(originSource);
       const fKey = resolvedFaction === 'ferasEBestas' ? 'feras' : resolvedFaction;
-      const factionIcon = factionIcons[fKey] || factionIcons[resolvedFaction] || '⚔️';
       const piece = {
         id: `p${player}_${cardType}_${idx}`,
         uid: `p${player}_${cardType}_${idx}_${++cardUidCounter}`,
@@ -4993,7 +5316,7 @@ gameOverModal.classList.add('open');
         type: cardType,
         name: card.mercenaryClass === 'menino' && fKey === 'mirmidoes' ? 'Aquiles' : card.nome,
         level: card.nivel,
-        icon: `${factionIcon}${levelIcons[card.nivel]}`,
+        icon: levelIcons[card.nivel],
         factionKey: fKey,
         faction: fKey,
         originFaction: fKey,
@@ -5321,7 +5644,7 @@ gameOverModal.classList.add('open');
     justify-content: center;
     margin-bottom: 8px;
   }
-  .scp-img-box img { width: 100%; height: 100%; object-fit: contain; }
+  .scp-img-box img { width: 100%; height: 100%; object-fit: cover; object-position: center; }
   .scp-title { font-size: 1rem; font-weight: 800; margin-bottom: 4px; color: #facc15; }
   .scp-desc { font-size: 0.76rem; color: #cbd5e1; line-height: 1.3; }
   @media (max-width: 1260px) {
@@ -5459,7 +5782,7 @@ gameOverModal.classList.add('open');
   updateFromSelection();
 
   const CARD_INFO = {
-    'rei menino': { rank: 'Nível 1+👑', desc: 'Coroado sobre Castelo. Imune e move-se para qualquer casa válida.' },
+    'rei menino': { rank: 'Nível 1', desc: 'Coroado sobre Castelo. Imune e move-se para qualquer casa válida.' },
     'castelo':    { rank: 'Nível 6',    desc: 'Fortaleza máxima. Só pode ser sobreposto pelo Menino inimigo.' },
     'gigante':    { rank: 'Nível 5',    desc: 'Vence Cavaleiro, Arqueiro e Espadachim. Pode fazer Duelo de Iguais.' },
     'cavaleiro':  { rank: 'Nível 4',    desc: 'Vence Arqueiro, Espadachim e Menino. Pode fazer Duelo de Iguais.' },
