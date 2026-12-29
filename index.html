@@ -674,6 +674,60 @@
     font-size: 1.35rem;
   }
 
+  .story-overlay {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    background: #000;
+    z-index: 9999;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+  }
+  .story-overlay.is-visible { opacity: 1; }
+  .story-overlay img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    visibility: hidden;
+  }
+  .story-overlay button {
+    position: absolute;
+    bottom: 5%;
+    right: 5%;
+    min-width: 150px;
+    padding: 10px 22px;
+    font-size: 1.1rem;
+    border: 2px solid var(--gold-bright);
+    box-shadow: 0 4px 18px rgba(0,0,0,0.8), 0 0 12px rgba(255,215,0,0.4);
+  }
+  body.story-open .side-card-preview,
+  body.story-open .special-ability-panel { visibility: hidden; }
+  .board-wrapper.vitoria-epica {
+    border-color: var(--gold-bright);
+    box-shadow: 0 0 35px 12px rgba(255, 215, 0, 0.85);
+    filter: drop-shadow(0 0 20px gold);
+    transition: all 0.5s ease;
+    animation: vitoriaEpica 0.6s ease-in-out 3;
+  }
+  @keyframes vitoriaEpica {
+    0%, 100% { box-shadow: 0 0 18px 5px rgba(255, 215, 0, 0.55); filter: drop-shadow(0 0 10px gold); }
+    50% { box-shadow: 0 0 35px 12px rgba(255, 215, 0, 0.85); filter: drop-shadow(0 0 20px gold); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .story-overlay { transition: none; }
+    .board-wrapper.vitoria-epica { animation: none; transition: none; }
+  }
+
   #campaignActions {
     display: block;
     width: 100%;
@@ -1201,14 +1255,24 @@
     <div class="capa-titulo"><span class="capa-titulo-inicial">C</span>astelos, Gigantes, Exércitos e Meninos</div>
   </div>
   <div class="capa-centro">
-    <div class="capa-espadas" aria-hidden="true">⚔️</div>
-    <button type="button" class="primary" id="botao-jogar">JOGAR</button>
+    <div class="capa-espadas" aria-hidden="true"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"></polyline><line x1="13" y1="19" x2="19" y2="13"></line><line x1="16" y1="16" x2="20" y2="20"></line><line x1="19" y1="21" x2="21" y2="19"></line><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"></polyline><line x1="5" y1="14" x2="9" y2="18"></line><line x1="7" y1="17" x2="4" y2="20"></line><line x1="3" y1="19" x2="5" y2="21"></line></svg></div>
+    <button type="button" class="primary" id="botao-jogar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle; margin-right: 8px;"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"></polyline><line x1="13" y1="19" x2="19" y2="13"></line><line x1="16" y1="16" x2="20" y2="20"></line><line x1="19" y1="21" x2="21" y2="19"></line><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"></polyline><line x1="5" y1="14" x2="9" y2="18"></line><line x1="7" y1="17" x2="4" y2="20"></line><line x1="3" y1="19" x2="5" y2="21"></line></svg>JOGAR</button>
   </div>
+</div>
+
+<div class="story-overlay" id="prologo" role="dialog" aria-label="Prólogo" aria-modal="true" aria-hidden="true">
+  <img data-src="assets/Screen/estagio_começo.jpg" alt="Prólogo">
+  <button type="button" class="primary" id="continuar-prologo">Continuar</button>
+</div>
+
+<div class="story-overlay" id="epilogo" role="dialog" aria-label="Epílogo" aria-modal="true" aria-hidden="true">
+  <img data-src="assets/Screen/estagio_final.jpg" alt="Epílogo">
+  <button type="button" class="primary" id="fim-epilogo">Fim</button>
 </div>
 
 <header id="game-header" style="display:none">
   <div class="title-box">
-    <h1>⚔️ Castelos, Gigantes, Exércitos e Meninos</h1>
+    <h1><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle; margin-right: 8px;"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"></polyline><line x1="13" y1="19" x2="19" y2="13"></line><line x1="16" y1="16" x2="20" y2="20"></line><line x1="19" y1="21" x2="21" y2="19"></line><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"></polyline><line x1="5" y1="14" x2="9" y2="18"></line><line x1="7" y1="17" x2="4" y2="20"></line><line x1="3" y1="19" x2="5" y2="21"></line></svg>Castelos, Gigantes, Exércitos e Meninos</h1>
     <div class="subtitle">v7 Ilustrada • Hierarquia Medieval (Arqueiro Nv.3 &gt; Espadachim Nv.2)</div>
   </div>
   <div class="controls-bar">
@@ -1284,7 +1348,7 @@
     <span>&gt;</span>
     <div class="h-item"><strong>Nv.3</strong> 🏹 ARQ</div>
     <span>&gt;</span>
-    <div class="h-item"><strong>Nv.2</strong> ⚔️ ESP</div>
+    <div class="h-item"><strong>Nv.2</strong> <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle;"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"></polyline><line x1="13" y1="19" x2="19" y2="13"></line><line x1="16" y1="16" x2="20" y2="20"></line><line x1="19" y1="21" x2="21" y2="19"></line><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"></polyline><line x1="5" y1="14" x2="9" y2="18"></line><line x1="7" y1="17" x2="4" y2="20"></line><line x1="3" y1="19" x2="5" y2="21"></line></svg> ESP</div>
     <span>&gt;</span>
     <div class="h-item"><strong>Nv.1</strong> 👦 MEN</div>
     <div class="h-item" style="border:1px solid var(--gold-dim);color:var(--gold-bright);">MEN toma CAS e GIG • Sobre CAS vira Rei Menino (1) imune e móvel</div>
@@ -1295,9 +1359,9 @@
   <div class="modal-backdrop army-selection-modal" id="armySelectionModal">
   <div class="modal-card army-selection-shell">
     <div class="army-selection-topbar">
-     <h2 class="army-selection-title">⚔️ Seleção de Exército &amp; Modo Campanha</h2>
+     <h2 class="army-selection-title"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle; margin-right: 8px;"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"></polyline><line x1="13" y1="19" x2="19" y2="13"></line><line x1="16" y1="16" x2="20" y2="20"></line><line x1="19" y1="21" x2="21" y2="19"></line><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"></polyline><line x1="5" y1="14" x2="9" y2="18"></line><line x1="7" y1="17" x2="4" y2="20"></line><line x1="3" y1="19" x2="5" y2="21"></line></svg>Seleção de Exército &amp; Modo Campanha</h2>
       <div class="army-wallet" aria-label="Recursos do jogador">
-        <span class="army-stat">🪙 Ouro: <strong id="armyGold">0</strong></span>
+        <span class="army-stat"><svg width="20" height="20" viewBox="0 0 24 24" style="vertical-align: middle; margin-right: 5px;"><circle cx="12" cy="12" r="10" fill="#FFD700" stroke="#B8860B" stroke-width="2"/><circle cx="12" cy="12" r="7" fill="none" stroke="#DAA520" stroke-width="1.2"/><line x1="12" y1="8" x2="12" y2="16" stroke="#8B6508" stroke-width="2" stroke-linecap="round"/></svg>Ouro: <strong id="armyGold">0</strong></span>
         <span class="army-stat">🏆 Recorde da Campanha: <strong id="armyTowerRecord">0</strong></span>
       </div>
     </div>
@@ -1788,7 +1852,7 @@ function resolveCardAbility(timing, context, gameState) {
         { nivel: 2, nome: 'Lanceiro', habilidade: 'Impale - vantagem contra cartas que avançam.' },
         { nivel: 3, nome: 'Arqueiro Zulu', habilidade: 'Cerco Rápido - bônus contra formação fechada.' },
         { nivel: 4, nome: 'Guerreiro Montado', habilidade: 'Carga de Impi - avança com força contra cartas inferiores.' },
-        { nivel: 5, nome: 'Gigante Impi', habilidade: 'Muro de Escudos - reduz o impacto de ataques adjacentes.' },
+        { nivel: 5, nome: 'Gigante Impi', habilidade: '' },
         { nivel: 6, nome: 'Fortaleza Zulu', habilidade: 'Aldeia Cercada - fortalece a defesa do exército.' }
       ]
     },
@@ -2084,6 +2148,9 @@ function resolveCardAbility(timing, context, gameState) {
   let aiTimer = null;
   let dragAnimation = null;
   let cardUidCounter = 0;
+  let epilogueActive = false;
+  let epilogueTimer = null;
+  const swordsSvg = document.querySelector('#botao-jogar svg').outerHTML;
   let state = {
     mode: 'ai-casual',
     humanPlayer: 1,
@@ -2535,7 +2602,7 @@ function resolveCardAbility(timing, context, gameState) {
     updateUndoButton();
   }
   function undoMove() {
-    if (dragAnimation || state.history.length === 0) return;
+    if (epilogueActive || dragAnimation || state.history.length === 0) return;
     if (aiTimer) {
       clearTimeout(aiTimer);
       aiTimer = null;
@@ -3111,6 +3178,53 @@ function resolveCardAbility(timing, context, gameState) {
     return Number(state.scores[human] || 0);
   }
 
+  function openStoryOverlay(overlay) {
+    if (!overlay || overlay.classList.contains('is-visible')) return;
+    const image = overlay.querySelector('img');
+    if (image && !image.getAttribute('src')) {
+      image.onload = () => { image.style.visibility = 'visible'; };
+      image.onerror = () => {
+        image.style.visibility = 'hidden';
+        console.warn('Não foi possível carregar a imagem da tela:', image.getAttribute('src'));
+      };
+      image.src = image.getAttribute('data-src');
+    }
+    overlay.classList.remove('closing');
+    overlay.style.display = 'flex';
+    overlay.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('story-open');
+    void overlay.offsetWidth;
+    overlay.classList.add('is-visible');
+    const button = overlay.querySelector('button');
+    if (button) button.focus();
+  }
+
+  function closeStoryOverlay(overlay, onClosed) {
+    if (!overlay || overlay.classList.contains('closing')) return;
+    overlay.classList.add('closing');
+    overlay.classList.remove('is-visible');
+    setTimeout(() => {
+      overlay.style.display = 'none';
+      overlay.classList.remove('closing');
+      overlay.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('story-open');
+      if (onClosed) onClosed();
+    }, 350);
+  }
+
+  function startEpilogue() {
+    if (epilogueActive) return;
+    epilogueActive = true;
+    if (window.limparPreviewCartas) window.limparPreviewCartas();
+    gameOverModal.classList.remove('open');
+    const board = document.getElementById('game-board');
+    if (board) board.classList.add('vitoria-epica');
+    epilogueTimer = setTimeout(() => {
+      epilogueTimer = null;
+      openStoryOverlay(document.getElementById('epilogo'));
+    }, 1800);
+  }
+
   function handleTowerResult(winner) {
     if (window.limparPreviewCartas) window.limparPreviewCartas();
     window.campaignModalHandled = false;
@@ -3226,11 +3340,15 @@ function resolveCardAbility(timing, context, gameState) {
         }
       });
       campaignActions.appendChild(menuButton);
-      gameOverModal.classList.add('open');
+      if (tower.phase === 12 && tower.enemySequence[tower.phase - 1] === 'mirmidoes') {
+        startEpilogue();
+      } else {
+        gameOverModal.classList.add('open');
+      }
       return true;
     }
 
-    winnerTitle.textContent = '⚔️ Vitória da Campanha';
+    winnerTitle.innerHTML = `${swordsSvg} Vitória da Campanha`;
     winnerDetails.innerHTML =
       `<strong>Pontos acumulados:</strong> ${tower.totalScore}`;
 
@@ -3302,8 +3420,10 @@ function resolveCardAbility(timing, context, gameState) {
 
     if (window.campaignModalHandled) {
       if (window.ouroGanhoUltimaPartida) winnerDetails.innerHTML += `<br><strong>Ouro ganho nesta partida: +${window.ouroGanhoUltimaPartida}</strong>`;
-      gameOverModal.style.zIndex = '100000';
-      gameOverModal.classList.add('open');
+      if (!epilogueActive) {
+        gameOverModal.style.zIndex = '100000';
+        gameOverModal.classList.add('open');
+      }
       return;
     }
 
@@ -3612,6 +3732,7 @@ gameOverModal.classList.add('open');
       ? ((piece.factionKey === 'mirmidoes' || piece.faction === 'mirmidoes' || piece.originFaction === 'mirmidoes') ? 'Aquiles' : 'Rei Menino')
       : (piece.name || 'Unidade');
     card.dataset.abilityId = piece.abilityId || '';
+    card.dataset.hasDescription = typeof piece.ability === 'string' && piece.ability.trim() !== '' ? 'true' : 'false';
     if (isSelected) card.classList.add('selected');
     if (isKing) card.classList.add('king-status');
     if (isRescued) card.classList.add('rescued-anim');
@@ -4969,6 +5090,18 @@ gameOverModal.classList.add('open');
     if (armyTowerRecord) armyTowerRecord.textContent = String(loadRecorde());
   }
 
+  function openArmySelection() {
+    if (window.limparPreviewCartas) window.limparPreviewCartas();
+    if (armySelectionModal) armySelectionModal.classList.add('open');
+    updateArmyResources();
+    renderFactions();
+    renderMercenaryDeck();
+    if (armySelectionModal) {
+      const firstFaction = armySelectionModal.querySelector('.faction-card button:not(:disabled)');
+      if (firstFaction) firstFaction.focus();
+    }
+  }
+
   function isMercenaryDeckUnlocked() {
     return loadSaveData().decksDesbloqueados.includes('deckMercenario');
   }
@@ -5395,6 +5528,7 @@ gameOverModal.classList.add('open');
   };
   newGameBtn.addEventListener('click', (event) => {
     event.stopImmediatePropagation();
+    if (epilogueActive) return;
     if (window.limparPreviewCartas) window.limparPreviewCartas();
     armySelectionModal.classList.add('open');
     updateArmyResources();
@@ -5471,24 +5605,53 @@ gameOverModal.classList.add('open');
       const capa = document.getElementById('tela-inicial-capa');
       if (capa) capa.classList.add('oculta');
 
-      const gameHeader = document.getElementById('game-header');
-      const gameHud = document.getElementById('game-hud');
-      const gameArena = document.getElementById('game-arena');
-      const gameBoard = document.getElementById('game-board');
-      const topHand = document.getElementById('top-hand');
-      const bottomHand = document.getElementById('bottom-hand');
-      if (gameHeader) gameHeader.style.display = 'flex';
-      if (gameHud) gameHud.style.display = 'flex';
-      if (gameArena) gameArena.style.display = 'flex';
-      if (gameBoard) gameBoard.style.display = 'block';
-      if (topHand) topHand.style.display = 'flex';
-      if (bottomHand) bottomHand.style.display = 'flex';
+      openStoryOverlay(document.getElementById('prologo'));
+    });
+  }
 
-      if (window.limparPreviewCartas) window.limparPreviewCartas();
-      if (armySelectionModal) armySelectionModal.classList.add('open');
-      updateArmyResources();
-      renderFactions();
-      renderMercenaryDeck();
+  const continuarPrologo = document.getElementById('continuar-prologo');
+  if (continuarPrologo) {
+    continuarPrologo.addEventListener('click', () => {
+      closeStoryOverlay(document.getElementById('prologo'), () => {
+        const gameHeader = document.getElementById('game-header');
+        const gameHud = document.getElementById('game-hud');
+        const gameArena = document.getElementById('game-arena');
+        const gameBoard = document.getElementById('game-board');
+        const topHand = document.getElementById('top-hand');
+        const bottomHand = document.getElementById('bottom-hand');
+        if (gameHeader) gameHeader.style.display = 'flex';
+        if (gameHud) gameHud.style.display = 'flex';
+        if (gameArena) gameArena.style.display = 'flex';
+        if (gameBoard) gameBoard.style.display = 'block';
+        if (topHand) topHand.style.display = 'flex';
+        if (bottomHand) bottomHand.style.display = 'flex';
+        openArmySelection();
+      });
+    });
+  }
+
+  const fimEpilogo = document.getElementById('fim-epilogo');
+  if (fimEpilogo) {
+    fimEpilogo.addEventListener('click', () => {
+      closeStoryOverlay(document.getElementById('epilogo'), () => {
+        if (epilogueTimer) {
+          clearTimeout(epilogueTimer);
+          epilogueTimer = null;
+        }
+        const board = document.getElementById('game-board');
+        if (board) board.classList.remove('vitoria-epica');
+        epilogueActive = false;
+        window.campaignModalHandled = false;
+        gameOverModal.classList.remove('open');
+        standardEndActions.style.display = 'flex';
+        resetarModoClassico(selectedFactionKey || 'reinoClassico');
+        originalInitGame();
+        if (aiTimer) {
+          clearTimeout(aiTimer);
+          aiTimer = null;
+        }
+        openArmySelection();
+      });
     });
   }
 
@@ -5647,6 +5810,7 @@ gameOverModal.classList.add('open');
   .scp-img-box img { width: 100%; height: 100%; object-fit: cover; object-position: center; }
   .scp-title { font-size: 1rem; font-weight: 800; margin-bottom: 4px; color: #facc15; }
   .scp-desc { font-size: 0.76rem; color: #cbd5e1; line-height: 1.3; }
+  .scp-desc:empty { display: none; }
   @media (max-width: 1260px) {
     .side-card-preview { width: 165px; padding: 8px; }
     .scp-img-box { width: 135px; height: 165px; }
@@ -5847,20 +6011,23 @@ gameOverModal.classList.add('open');
       side,
       title,
       rank: isAquiles ? '' : (matchedKey ? CARD_INFO[matchedKey].rank : ''),
-      desc: isAquiles ? '' : (matchedKey ? CARD_INFO[matchedKey].desc : ''),
+      desc: isAquiles || cardEl.dataset.hasDescription === 'false'
+        ? '' : (matchedKey ? CARD_INFO[matchedKey].desc : ''),
       artHTML: `<img src="${img.src}" alt="${title}">`
     };
   }
 
   function showPreview(data) {
     if (!data || !data.artHTML) return;
+    const description = data.desc || '';
     if (data.side === 'left') {
       document.getElementById('previewLeft').style.display = 'flex';
       document.getElementById('scpTeamL').textContent = '🔵 AZUL';
       document.getElementById('scpRankL').textContent = data.rank;
       document.getElementById('scpArtL').innerHTML = data.artHTML;
       document.getElementById('scpTitleL').textContent = data.title;
-      document.getElementById('scpDescL').textContent = data.desc;
+      document.getElementById('scpDescL').textContent = description;
+      document.getElementById('scpDescL').style.display = description ? '' : 'none';
       document.getElementById('previewLeft').classList.add('visible');
     } else {
       document.getElementById('previewRight').style.display = 'flex';
@@ -5868,7 +6035,8 @@ gameOverModal.classList.add('open');
       document.getElementById('scpRankR').textContent = data.rank;
       document.getElementById('scpArtR').innerHTML = data.artHTML;
       document.getElementById('scpTitleR').textContent = data.title;
-      document.getElementById('scpDescR').textContent = data.desc;
+      document.getElementById('scpDescR').textContent = description;
+      document.getElementById('scpDescR').style.display = description ? '' : 'none';
       document.getElementById('previewRight').classList.add('visible');
     }
   }
