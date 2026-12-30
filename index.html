@@ -1506,7 +1506,7 @@
       <li><strong>Peças Fixas no Tabuleiro:</strong> Uma vez colocada no tabuleiro, <strong>nenhuma carta pode ser movida</strong>.</li>
       <li><strong>Rei Menino (1):</strong> Ao sobrepor um Castelo, a carta do Menino transforma-se no <strong>Rei Menino</strong> e ganha <strong>imunidade total</strong>. Ele é a <strong>única peça</strong> que pode se mover no tabuleiro para qualquer casa válida (inclusive quando as reservas zerarem!). Ao deixar o Castelo, volta a ser o <strong>Menino</strong> comum e perde a imunidade (exceto se pousar diretamente em outro Castelo).</li>
       <li><strong>Resgate de Prisioneiros:</strong> Ao capturar uma carta inimiga, todas as suas cartas presas naquela pilha voltam imediatamente para sua mão prontas para jogar.</li>
-      <li><strong>Pontuação (+10 pts):</strong> Formar uma linha de 3 cartas suas no topo (horizontal, vertical ou diagonal) dá <strong>+10 pontos</strong> sem encerrar a partida.</li>
+      <li><strong>Pontuação (+10 pts):</strong> Formar uma linha de 3 cartas suas no topo (horizontal, vertical ou diagonal) dá <strong>+10 pontos</strong> sem encerrar a partida. Linhas reveladas ou desfeitas por qualquer jogada são reavaliadas para os dois jogadores antes do fim da partida; uma linha desfeita pode voltar a pontuar se for formada novamente.</li>
       <li><strong>Fim de Jogo por Quadrado:</strong> Fechar qualquer quadrado de 4 casas no topo (os quatro blocos 2×2 ou o losango central) encerra a partida imediatamente (sem bônus). Vence quem tiver mais pontos; em caso de empate, vence quem fechou o quadrado.</li>
       <li><strong>Fim de Jogo por Esgotamento / Impasse:</strong> Se <strong>ambos os jogadores</strong> ficarem sem cartas na reserva e sem nenhum movimento válido no tabuleiro, a partida se encerra automaticamente: vence quem tiver mais pontos, ou termina em <strong>Empate</strong> se ambos tiverem 0 pontos ou o mesmo placar.</li>
     </ul>
@@ -2897,6 +2897,7 @@ function resolveCardAbility(timing, context, gameState) {
       }
     }
 
+    clearBrokenLines();
     if (!isAIPlayer(player)) {
       pushHistory();
     }
@@ -2999,7 +3000,6 @@ function resolveCardAbility(timing, context, gameState) {
       }
     }
     state.selected = null;
-    evaluateLines(player);
     const placeResult = resolveCardAbility('onPlace', { card: piece }, state);
     if (placeResult.bonusPoints) {
       state.scores[player] += Number(placeResult.bonusPoints) || 0;
@@ -3018,48 +3018,7 @@ function resolveCardAbility(timing, context, gameState) {
     });
     state.abilityState.usedThisTurn = {};
 
-    const closedCross = checkCrossClosure(player);
-    if (closedCross) {
-      finishGame(player);
-      render();
-      return true;
-    }
-    const closedSquare = checkSquareClosure(player);
-    if (closedSquare) {
-      finishGame(player);
-      render();
-      return true;
-    }
-
-    const nextPlayer = player === 1 ? 2 : 1;
-    const nextMoves = getAllLegalMoves(nextPlayer);
-    if (nextMoves.length === 0) {
-      const currentMoves = getAllLegalMoves(player);
-      if (currentMoves.length === 0) {
-        finishGameByExhaustion();
-        render();
-        return true;
-      } else {
-        showToast(`⚠️ ${getPlayerName(nextPlayer)} está sem movimentos válidos! Turno mantido.`);
-        state.turn = player;
-        render();
-        if (!state.gameOver && isAIPlayer(state.turn)) {
-          aiTimer = setTimeout(runAITurn, 650);
-        }
-        return true;
-      }
-    }
-
-    if (state.aquilesMoraleShield) {
-      state.aquilesMoraleTurns--;
-      if (state.aquilesMoraleTurns <= 0) state.aquilesMoraleShield = false;
-    }
-    state.turn = nextPlayer;
-    render();
-    if (!state.gameOver && isAIPlayer(state.turn)) {
-      aiTimer = setTimeout(runAITurn, 500);
-    }
-    return true;
+    return finishTurn(player, { notifyBlocked: true, advanceMorale: true });
     };
     if (jumpInfo) {
       const defender = getTopPiece(jumpInfo.over);
@@ -3082,6 +3041,22 @@ function resolveCardAbility(timing, context, gameState) {
       }
     });
     state.scoredLines[player] = activeLinesNow;
+  }
+
+  function evaluateBoardLines() {
+    evaluateLines(1);
+    evaluateLines(2);
+  }
+
+  function clearBrokenLines() {
+    // Não mantenha pontuações antigas se a linha já estava desfeita antes desta jogada.
+    [1, 2].forEach(player => {
+      state.scoredLines[player].forEach(idx => {
+        if (!LINES[idx].every(i => getTopPiece(i)?.owner === player)) {
+          state.scoredLines[player].delete(idx);
+        }
+      });
+    });
   }
 
   function checkSquareClosure(player) {
@@ -3382,6 +3357,7 @@ function resolveCardAbility(timing, context, gameState) {
   }
 
   function finishGameByExhaustion() {
+    evaluateBoardLines();
     state.gameOver = true;
     const s1 = state.scores[1];
     const s2 = state.scores[2];
@@ -4363,18 +4339,29 @@ gameOverModal.classList.add('open');
     return [];
   }
 
-  function finishSpecialTurn(player) {
+  function finishTurn(player, { notifyBlocked = false, advanceMorale = false } = {}) {
+    evaluateBoardLines();
+    const closedCross = checkCrossClosure(player);
     const closedSquare = checkSquareClosure(player);
-    if (closedSquare) { finishGame(player); render(); return true; }
+    if (closedCross || closedSquare) { finishGame(player); render(); return true; }
     const nextPlayer = player === 1 ? 2 : 1;
     const nextMoves = getAllLegalMoves(nextPlayer);
     if (nextMoves.length === 0) {
       const currentMoves = getAllLegalMoves(player);
       if (currentMoves.length === 0) { finishGameByExhaustion(); render(); return true; }
+      if (notifyBlocked) showToast(`⚠️ ${getPlayerName(nextPlayer)} está sem movimentos válidos! Turno mantido.`);
       state.turn = player;
-    } else state.turn = nextPlayer;
+    } else {
+      if (advanceMorale && state.aquilesMoraleShield) {
+        state.aquilesMoraleTurns--;
+        if (state.aquilesMoraleTurns <= 0) state.aquilesMoraleShield = false;
+      }
+      state.turn = nextPlayer;
+    }
     render();
-    if (!state.gameOver && isAIPlayer(state.turn)) aiTimer = setTimeout(runAITurn, 500);
+    if (!state.gameOver && isAIPlayer(state.turn)) {
+      aiTimer = setTimeout(runAITurn, advanceMorale && state.turn === player ? 650 : 500);
+    }
     return true;
   }
 
@@ -4385,6 +4372,7 @@ gameOverModal.classList.add('open');
     if (sourceIndex === null || !state.mirmSpecialTargets.includes(targetIndex)) return false;
     const sourceStack = state.board[sourceIndex];
     if (!sourceStack.length) return false;
+    clearBrokenLines();
     pushHistory();
     const player = sourceStack[sourceStack.length - 1].owner;
 
@@ -4410,7 +4398,7 @@ gameOverModal.classList.add('open');
     state.mirmSpecialSource = null;
     state.mirmSpecialTargets = [];
     state.selected = null;
-    finishSpecialTurn(player);
+    finishTurn(player);
     return true;
     };
     if (kind !== 'mirm_cavaleiro') {
@@ -4426,6 +4414,7 @@ gameOverModal.classList.add('open');
     const targetStack = state.board[targetIndex];
     if (!targetStack.length) return false;
 
+    clearBrokenLines();
     pushHistory();
     const finishGaules = () => {
     const draggedStack = targetStack.splice(0);
@@ -4443,34 +4432,7 @@ gameOverModal.classList.add('open');
     state.gaulesAmbushSource = null;
     state.gaulesAmbushTargets = [];
     state.selected = null;
-    evaluateLines(gaulesPlayer);
-    const closedSquare = checkSquareClosure(gaulesPlayer);
-    if (closedSquare) {
-      finishGame(gaulesPlayer);
-      render();
-      return true;
-    }
-
-    const nextPlayer = gaulesPlayer === 1 ? 2 : 1;
-    const nextMoves = getAllLegalMoves(nextPlayer);
-    if (nextMoves.length === 0) {
-      const currentMoves = getAllLegalMoves(gaulesPlayer);
-      if (currentMoves.length === 0) {
-        finishGameByExhaustion();
-        render();
-        return true;
-      }
-      showToast(`⚠️ ${getPlayerName(nextPlayer)} está sem movimentos válidos! Turno mantido.`);
-      state.turn = gaulesPlayer;
-    } else {
-      state.turn = nextPlayer;
-    }
-
-    render();
-    if (!state.gameOver && isAIPlayer(state.turn)) {
-      aiTimer = setTimeout(runAITurn, 500);
-    }
-    return true;
+    return finishTurn(gaulesPlayer, { notifyBlocked: true });
     };
     showToast(`Emboscada Gaulesa! ${getTopPiece(targetIndex).name} foi capturado sob a carta Gaulesa.`);
     return animateDrag(sourceIndex, targetIndex, sourceIndex, finishGaules);
@@ -4483,6 +4445,7 @@ gameOverModal.classList.add('open');
     const targetStack = state.board[targetIndex];
     if (!targetStack.length) return false;
 
+    clearBrokenLines();
     pushHistory();
     const finishFeras = () => {
     const draggedStack = targetStack.splice(0);
@@ -4500,33 +4463,7 @@ gameOverModal.classList.add('open');
     state.ferasAmbushSource = null;
     state.ferasAmbushTargets = [];
     state.selected = null;
-    evaluateLines(ferasPlayer);
-    const closedSquare = checkSquareClosure(ferasPlayer);
-    if (closedSquare) {
-      finishGame(ferasPlayer);
-      render();
-      return true;
-    }
-
-    const nextPlayer = ferasPlayer === 1 ? 2 : 1;
-    const nextMoves = getAllLegalMoves(nextPlayer);
-    if (nextMoves.length === 0) {
-      const currentMoves = getAllLegalMoves(ferasPlayer);
-      if (currentMoves.length === 0) {
-        finishGameByExhaustion();
-        render();
-        return true;
-      }
-      showToast(`⚠️ ${getPlayerName(nextPlayer)} está sem movimentos válidos! Turno mantido.`);
-      state.turn = ferasPlayer;
-    } else {
-      state.turn = nextPlayer;
-    }
-    render();
-    if (!state.gameOver && isAIPlayer(state.turn)) {
-      aiTimer = setTimeout(runAITurn, 500);
-    }
-    return true;
+    return finishTurn(ferasPlayer, { notifyBlocked: true });
     };
     showToast(`Bote da Fera! ${getTopPiece(targetIndex).name} foi capturado sob o Gigante.`);
     return animateDrag(sourceIndex, targetIndex, sourceIndex, finishFeras);
@@ -4535,6 +4472,7 @@ gameOverModal.classList.add('open');
   function executeAmazonasSwap(targetIndex) {
     const sourceIndex = state.amazonasSwapSource;
     if (sourceIndex === null || !state.amazonasSwapTargets.includes(targetIndex)) return false;
+    clearBrokenLines();
     pushHistory();
     const sourceStack = state.board[sourceIndex];
     const targetStack = state.board[targetIndex];
@@ -4549,40 +4487,14 @@ gameOverModal.classList.add('open');
     state.amazonasSwapSource = null;
     state.amazonasSwapTargets = [];
     state.selected = null;
-    evaluateLines(player);
-
-    const closedSquare = checkSquareClosure(player);
-    if (closedSquare) {
-      finishGame(player);
-      render();
-      return true;
-    }
-
-    const nextPlayer = player === 1 ? 2 : 1;
-    const nextMoves = getAllLegalMoves(nextPlayer);
-    if (nextMoves.length === 0) {
-      const currentMoves = getAllLegalMoves(player);
-      if (currentMoves.length === 0) {
-        finishGameByExhaustion();
-        render();
-        return true;
-      }
-      showToast(`⚠️ ${getPlayerName(nextPlayer)} está sem movimentos válidos! Turno mantido.`);
-      state.turn = player;
-    } else {
-      state.turn = nextPlayer;
-    }
-    render();
-    if (!state.gameOver && isAIPlayer(state.turn)) {
-      aiTimer = setTimeout(runAITurn, 500);
-    }
-    return true;
+    return finishTurn(player, { notifyBlocked: true });
   }
 
   function executeEgyptMirage(targetIndex) {
     const sourceIndex = state.egyptMirageSource;
     if (sourceIndex === null || !state.egyptMirageTargets.includes(targetIndex)) return false;
     if (state.board[targetIndex].length !== 0) return false;
+    clearBrokenLines();
     pushHistory();
     state.board[targetIndex] = state.board[sourceIndex];
     state.board[sourceIndex] = [];
@@ -4592,33 +4504,7 @@ gameOverModal.classList.add('open');
     state.egyptMirageSource = null;
     state.egyptMirageTargets = [];
     state.selected = null;
-
-    const closedSquare = checkSquareClosure(player);
-    if (closedSquare) {
-      finishGame(player);
-      render();
-      return true;
-    }
-
-    const nextPlayer = player === 1 ? 2 : 1;
-    const nextMoves = getAllLegalMoves(nextPlayer);
-    if (nextMoves.length === 0) {
-      const currentMoves = getAllLegalMoves(player);
-      if (currentMoves.length === 0) {
-        finishGameByExhaustion();
-        render();
-        return true;
-      }
-      showToast(`⚠️ ${getPlayerName(nextPlayer)} está sem movimentos válidos! Turno mantido.`);
-      state.turn = player;
-    } else {
-      state.turn = nextPlayer;
-    }
-    render();
-    if (!state.gameOver && isAIPlayer(state.turn)) {
-      aiTimer = setTimeout(runAITurn, 500);
-    }
-    return true;
+    return finishTurn(player, { notifyBlocked: true });
   }
 
   function executeGreekCharge(targetIndex) {
@@ -4627,6 +4513,7 @@ gameOverModal.classList.add('open');
     if (sourceIndex === null || !state.greekChargeTargets.includes(targetIndex)) return false;
     const targetStack = state.board[targetIndex];
     if (!targetStack.length) return false;
+    clearBrokenLines();
     pushHistory();
 
     const finishGreek = () => {
@@ -4645,31 +4532,7 @@ gameOverModal.classList.add('open');
     state.greekChargeSource = null;
     state.greekChargeTargets = [];
     state.selected = null;
-    const closedSquare = checkSquareClosure(player);
-    if (closedSquare) {
-      finishGame(player);
-      render();
-      return true;
-    }
-    const nextPlayer = player === 1 ? 2 : 1;
-    const nextMoves = getAllLegalMoves(nextPlayer);
-    if (nextMoves.length === 0) {
-      const currentMoves = getAllLegalMoves(player);
-      if (currentMoves.length === 0) {
-        finishGameByExhaustion();
-        render();
-        return true;
-      }
-      showToast(`⚠️ ${getPlayerName(nextPlayer)} está sem movimentos válidos! Turno mantido.`);
-      state.turn = player;
-    } else {
-      state.turn = nextPlayer;
-    }
-    render();
-    if (!state.gameOver && isAIPlayer(state.turn)) {
-      aiTimer = setTimeout(runAITurn, 500);
-    }
-    return true;
+    return finishTurn(player, { notifyBlocked: true });
     };
     showToast(`Carga de Plateias! ${getTopPiece(sourceIndex).name} ocupou a casa do Espadachim inimigo.`);
     return animateDrag(sourceIndex, targetIndex, targetIndex, finishGreek);
@@ -4681,6 +4544,7 @@ gameOverModal.classList.add('open');
     if (sourceIndex === null || !state.ottomanCannonTargets.includes(targetIndex)) return false;
     const targetStack = state.board[targetIndex];
     if (!targetStack.length) return false;
+    clearBrokenLines();
     pushHistory();
 
     const finishOttoman = () => {
@@ -4699,31 +4563,7 @@ gameOverModal.classList.add('open');
     state.ottomanCannonSource = null;
     state.ottomanCannonTargets = [];
     state.selected = null;
-    const closedSquare = checkSquareClosure(player);
-    if (closedSquare) {
-      finishGame(player);
-      render();
-      return true;
-    }
-    const nextPlayer = player === 1 ? 2 : 1;
-    const nextMoves = getAllLegalMoves(nextPlayer);
-    if (nextMoves.length === 0) {
-      const currentMoves = getAllLegalMoves(player);
-      if (currentMoves.length === 0) {
-        finishGameByExhaustion();
-        render();
-        return true;
-      }
-      showToast(`⚠️ ${getPlayerName(nextPlayer)} está sem movimentos válidos! Turno mantido.`);
-      state.turn = player;
-    } else {
-      state.turn = nextPlayer;
-    }
-    render();
-    if (!state.gameOver && isAIPlayer(state.turn)) {
-      aiTimer = setTimeout(runAITurn, 500);
-    }
-    return true;
+    return finishTurn(player, { notifyBlocked: true });
     };
     showToast(`Canhão de Longo Alcance! ${getTopPiece(targetIndex).name} foi puxado para baixo do Gigante Otomano.`);
     return animateDrag(sourceIndex, targetIndex, sourceIndex, finishOttoman);
@@ -4734,6 +4574,7 @@ gameOverModal.classList.add('open');
     if (sourceIndex === null) return false;
     const sourceStack = state.board[sourceIndex];
     if (!sourceStack.length) return false;
+    clearBrokenLines();
     pushHistory();
 
     const top = sourceStack[sourceStack.length - 1];
@@ -4763,25 +4604,7 @@ gameOverModal.classList.add('open');
     state.bushidoSource = null;
     state.selected = null;
     showToast(`Honra do Bushido! ${top.name} foi sacrificado e ${rescuedCount} carta(s) voltou(aram) à Reserva.`);
-
-    const nextPlayer = player === 1 ? 2 : 1;
-    const nextMoves = getAllLegalMoves(nextPlayer);
-    if (nextMoves.length === 0) {
-      const currentMoves = getAllLegalMoves(player);
-      if (currentMoves.length === 0) {
-        finishGameByExhaustion();
-        render();
-        return true;
-      }
-      state.turn = player;
-    } else {
-      state.turn = nextPlayer;
-    }
-    render();
-    if (!state.gameOver && isAIPlayer(state.turn)) {
-      aiTimer = setTimeout(runAITurn, 500);
-    }
-    return true;
+    return finishTurn(player);
   }
 
   function handleCellClick(cellIdx) {
