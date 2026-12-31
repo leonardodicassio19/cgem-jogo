@@ -96,6 +96,20 @@
     align-items: center;
   }
 
+  .mode-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .mode-buttons button { white-space: nowrap; }
+
+  .mode-buttons button[aria-pressed="true"] {
+    background: linear-gradient(180deg, #8a6d1b 0%, #5e480e 100%);
+    color: #fff;
+    border-color: var(--gold-bright);
+  }
+
   select, button {
     background: #2b2018;
     color: var(--parchment);
@@ -1276,10 +1290,17 @@
     <div class="subtitle">v7 Ilustrada • Hierarquia Medieval (Arqueiro Nv.3 &gt; Espadachim Nv.2)</div>
   </div>
   <div class="controls-bar">
-    <select id="modeSelect" title="Modo de Jogo">
+    <div class="mode-buttons" role="group" aria-label="Modo de Jogo">
+      <button type="button" data-game-mode="ai-casual" aria-pressed="true">Casual</button>
+      <button type="button" data-game-mode="ai-aggressive" aria-pressed="false">Agressiva</button>
+      <button type="button" data-game-mode="ai-expert" aria-pressed="false">Expert</button>
+      <button type="button" data-game-mode="pvp" aria-pressed="false">2 Jogadores Local (1x1)</button>
+    </div>
+    <select id="modeSelect" title="Modo de Jogo" hidden>
       <option value="ai-casual">Casual</option>
       <option value="ai-aggressive">Agressiva</option>
       <option value="ai-expert">Expert</option>
+      <option value="pvp">2 Jogadores Local (1x1)</option>
     </select>
     <button id="undoBtn" title="Desfazer jogada (Z)" disabled>↩ Desfazer</button>
     <button id="rulesBtn">📜 Regras</button>
@@ -1332,7 +1353,7 @@
   <!-- Reserva Jogador 1 (Base) -->
   <section class="hand-zone" id="bottom-hand" style="display:none">
     <div class="hand-header">
-      <span>Sua Mão — Azul (P1)</span>
+      <span id="p1HandTitle">Mão do Azul (P1)</span>
       <span id="p1HandCount">6 cartas</span>
     </div>
     <div class="hand-cards" id="handP1"></div>
@@ -2211,6 +2232,7 @@ function resolveCardAbility(timing, context, gameState) {
   const p2HandTitle = document.getElementById('p2HandTitle');
   const statusBanner = document.getElementById('statusBanner');
   const modeSelect = document.getElementById('modeSelect');
+  const modeButtons = document.querySelectorAll('[data-game-mode]');
   const undoBtn = document.getElementById('undoBtn');
   const newGameBtn = document.getElementById('newGameBtn');
   const rulesBtn = document.getElementById('rulesBtn');
@@ -2233,6 +2255,13 @@ function resolveCardAbility(timing, context, gameState) {
     <option value="2">🔴 Jogar de Vermelho</option>
   `;
   modeSelect.parentNode.insertBefore(colorSelect, modeSelect.nextSibling);
+
+  function syncModeControls() {
+    modeButtons.forEach(button => {
+      button.setAttribute('aria-pressed', String(button.dataset.gameMode === state.mode));
+    });
+    colorSelect.style.display = state.mode === 'pvp' ? 'none' : 'inline-block';
+  }
 
   function isAIPlayer(player) {
     return state.mode !== 'pvp' && player !== state.humanPlayer;
@@ -2663,8 +2692,8 @@ function resolveCardAbility(timing, context, gameState) {
       aiTimer = null;
     }
     state.mode = modeSelect.value;
-    state.humanPlayer = parseInt(colorSelect.value, 10) || 1;
-    colorSelect.style.display = state.mode === 'pvp' ? 'none' : 'inline-block';
+    state.humanPlayer = state.mode === 'pvp' ? 1 : parseInt(colorSelect.value, 10) || 1;
+    syncModeControls();
 
     state.turn = 1;
     state.board = Array.from({ length: 9 }, () => []);
@@ -4836,8 +4865,30 @@ gameOverModal.classList.add('open');
       return;
     }
     state.mode = modeSelect.value;
-    initGame();
+    if (state.mode === 'pvp') {
+      if (aiTimer) {
+        clearTimeout(aiTimer);
+        aiTimer = null;
+      }
+      if (window.challengeTower?.active) resetarModoClassico(selectedFactionKey || 'reinoClassico');
+    }
+    syncModeControls();
+    updateFactionModeButtons();
+    if (state.mode === 'pvp' && (state.hands[1].length || state.hands[2].length ||
+        state.board.some(stack => stack.length))) {
+      originalInitGame();
+    } else {
+      initGame();
+    }
   });
+  modeButtons.forEach(button => {
+    button.addEventListener('click', () => {
+      if (button.dataset.gameMode === state.mode) return;
+      modeSelect.value = button.dataset.gameMode;
+      modeSelect.dispatchEvent({ type: 'change' });
+    });
+  });
+  syncModeControls();
   colorSelect.addEventListener('change', initGame);
   newGameBtn.addEventListener('click', initGame);
   undoBtn.addEventListener('click', undoMove);
@@ -4948,7 +4999,7 @@ gameOverModal.classList.add('open');
   function updateFactionModeButtons() {
     const hasSelection = !!selectedFactionKey;
     if (startClassicMode) startClassicMode.disabled = !hasSelection;
-    if (startChallengeMode) startChallengeMode.disabled = !hasSelection;
+    if (startChallengeMode) startChallengeMode.disabled = !hasSelection || state.mode === 'pvp';
     if (faccaoSelecionadaIndicador) {
       faccaoSelecionadaIndicador.textContent = hasSelection
         ? `Facção Selecionada: ${FACTIONS[selectedFactionKey]?.nome || selectedFactionKey}`
@@ -5380,7 +5431,7 @@ gameOverModal.classList.add('open');
 
   if (startChallengeMode) {
    startChallengeMode.addEventListener('click', () => {
-      if (!selectedFactionKey) return;
+      if (!selectedFactionKey || state.mode === 'pvp') return;
       selectedMercenaryDeck = null;
       isDeckMercenario = false;
 

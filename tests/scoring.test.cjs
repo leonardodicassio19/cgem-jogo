@@ -11,16 +11,25 @@ const startup = source.search(/  updateArmyResources\(\);\r?\n  renderFactions\(
 assert.notEqual(startup, -1);
 const gameSource = source.slice(0, startup) + `
   globalThis.game = { state, executeMove, evaluateBoardLines, getAllLegalMoves, isKingAt,
-    getTopPiece, executeEgyptMirage, finishGameByExhaustion };
+    getTopPiece, executeEgyptMirage, finishGameByExhaustion, isAIPlayer, render, runAITurn,
+    selectFaction: key => { selectedFactionKey = key; } };
 })();`;
 
 function createGame() {
   const elements = new Map();
+  const timers = new Map();
+  let timerId = 0;
   function element(tag = 'div') {
     const classes = new Set();
+    const listeners = new Map();
+    let html = '';
     return {
-      tag, children: [], style: {}, dataset: {}, innerHTML: '', textContent: '',
+      tag, children: [], style: {}, dataset: {}, textContent: '',
       outerHTML: '<svg></svg>', className: '', value: '',
+      set id(value) { this._id = value; elements.set(value, this); },
+      get id() { return this._id; },
+      set innerHTML(value) { html = value; this.children = []; },
+      get innerHTML() { return html; },
       classList: {
         add: name => classes.add(name),
         remove: name => classes.delete(name),
@@ -28,16 +37,32 @@ function createGame() {
         toggle(name, force) { if (force) classes.add(name); else classes.delete(name); }
       },
       append(...children) { this.children.push(...children); },
-      appendChild(child) { this.children.push(child); return child; },
-      insertBefore(child) { this.children.push(child); },
-      addEventListener() {},
-      setAttribute() {},
-      getAttribute() { return null; },
+      appendChild(child) { child.parentNode = this; this.children.push(child); return child; },
+      insertBefore(child) { child.parentNode = this; this.children.push(child); },
+      addEventListener(type, listener) {
+        if (!listeners.has(type)) listeners.set(type, []);
+        listeners.get(type).push(listener);
+      },
+      dispatchEvent(event) {
+        (listeners.get(event.type) || []).forEach(listener => listener(event));
+      },
+      setAttribute(name, value) { this[name] = value; },
+      getAttribute(name) { return this[name] ?? null; },
       querySelector() { return null; },
       querySelectorAll(selector) { return selector === '.cell' ? this.children : []; },
-      remove() {}
+      remove() {
+        if (this.parentNode) this.parentNode.children = this.parentNode.children.filter(child => child !== this);
+      }
     };
   }
+  const modeButtons = [...html.matchAll(/<button type="button" data-game-mode="([^"]+)" aria-pressed="([^"]+)">([^<]+)<\/button>/g)]
+    .map(([, mode, pressed, label]) => {
+      const button = element('button');
+      button.dataset.gameMode = mode;
+      button.setAttribute('aria-pressed', pressed);
+      button.textContent = label;
+      return button;
+    });
   const getElement = id => {
     if (!elements.has(id)) {
       const el = element();
@@ -51,13 +76,15 @@ function createGame() {
     getElementById: getElement,
     createElement: element,
     querySelector(selector) { return selector === '#botao-jogar svg' ? element('svg') : null; },
-    querySelectorAll() { return []; },
+    querySelectorAll(selector) { return selector === '[data-game-mode]' ? modeButtons : []; },
     addEventListener() {}
   };
   getElement('modeSelect').value = 'ai-aggressive';
   const storage = new Map();
   const sandbox = {
-    document, console, setTimeout: () => 1, clearTimeout() {},
+    document, console, Image: class {},
+    setTimeout(callback) { timers.set(++timerId, callback); return timerId; },
+    clearTimeout(id) { timers.delete(id); },
     localStorage: {
       getItem: key => storage.get(key) ?? null,
       setItem: (key, value) => storage.set(key, value)
@@ -75,7 +102,13 @@ function createGame() {
     boyExtraMoveDone: { 1: false, 2: false },
     abilityState: { remainingCharges: {}, tempModifiers: [], usedThisTurn: {} }
   });
-  return { game: sandbox.game, window: sandbox, getElement };
+  const click = target => target.dispatchEvent({ type: 'click', stopPropagation() {} });
+  const runTimers = () => {
+    const pending = [...timers.values()];
+    timers.clear();
+    pending.forEach(callback => callback());
+  };
+  return { game: sandbox.game, window: sandbox, getElement, modeButtons, click, runTimers, timers };
 }
 
 function card(owner, type, index) {
@@ -212,4 +245,95 @@ test('fim por esgotamento mantém empate real na campanha', () => {
   assert.equal(game.state.winner, null);
   assert.equal(getElement('winnerTitle').textContent, 'Campanha encerrada');
   assert.equal(window.challengeTower.active, false);
+});
+
+test('menu oferece quatro modos e seleciona o 1x1 local sem IA para nenhum jogador', () => {
+  const { game, getElement, modeButtons, click } = createGame();
+  assert.deepEqual(modeButtons.map(button => button.dataset.gameMode), ['ai-casual', 'ai-aggressive', 'ai-expert', 'pvp']);
+  assert.equal(modeButtons[3].textContent, '2 Jogadores Local (1x1)');
+  assert.match(html, /<option value="pvp">2 Jogadores Local \(1x1\)<\/option>/);
+  game.selectFaction('reinoClassico');
+  game.state.hands[1] = [card(1, 'CAS', 0)];
+
+  click(modeButtons[3]);
+
+  assert.equal(getElement('modeSelect').value, 'pvp');
+  assert.equal(game.state.mode, 'pvp');
+  assert.equal(game.state.humanPlayer, 1);
+  assert.equal(game.isAIPlayer(1), false);
+  assert.equal(game.isAIPlayer(2), false);
+  assert.deepEqual(modeButtons.map(button => button.getAttribute('aria-pressed')), ['false', 'false', 'false', 'true']);
+  assert.equal(getElement('colorSelect').style.display, 'none');
+  assert.equal(getElement('p2Label').textContent, 'Vermelho (P2)');
+  assert.equal(getElement('p2HandTitle').textContent, 'Mão do Vermelho (P2)');
+});
+
+test('cliques na reserva e no tabuleiro alternam P1 e P2 sem agendar jogada automática', () => {
+  const { game, getElement, modeButtons, click, runTimers, timers } = createGame();
+  game.selectFaction('reinoClassico');
+  game.state.hands[1] = [card(1, 'CAS', 0)];
+  click(modeButtons[3]);
+  timers.clear();
+  game.state.hands[1] = [card(1, 'CAS', 0), card(1, 'GIG', 1)];
+  game.state.hands[2] = [card(2, 'CAS', 2), card(2, 'GIG', 3)];
+  game.render();
+
+  click(getElement('handP2').children[0]);
+  assert.equal(game.state.selected, null);
+  click(getElement('handP1').children[0]);
+  assert.equal(game.state.selected.index, 0);
+  click(getElement('boardGrid').children[0]);
+  assert.equal(game.getTopPiece(0).owner, 1);
+  assert.equal(game.state.turn, 2);
+  assert.equal(timers.size, 0);
+  game.runAITurn();
+  assert.equal(game.state.turn, 2);
+  assert.equal(game.state.hands[2].length, 2);
+
+  click(getElement('handP1').children[0]);
+  assert.equal(game.state.selected, null);
+  click(getElement('handP2').children[0]);
+  assert.equal(game.state.selected.index, 0);
+  click(getElement('boardGrid').children[8]);
+  assert.equal(game.getTopPiece(8).owner, 2);
+  assert.equal(game.state.turn, 1);
+  assert.equal(timers.size, 0);
+  runTimers();
+  assert.equal(game.state.turn, 1);
+  assert.equal(game.state.hands[1].length, 1);
+  assert.equal(game.state.hands[2].length, 1);
+  assert.match(getElement('statusBanner').innerHTML, /Azul \(P1\)/);
+});
+
+test('as dificuldades continuam agendando a IA e mudá-las para local cancela o timer pendente', () => {
+  const { game, getElement, modeButtons, click, runTimers, timers } = createGame();
+  for (const [index, mode] of ['ai-casual', 'ai-aggressive', 'ai-expert'].entries()) {
+    game.state.mode = mode;
+    game.state.humanPlayer = 1;
+    game.state.turn = 1;
+    game.state.board = Array.from({ length: 9 }, () => []);
+    game.state.hands = { 1: [card(1, 'CAS', 0), card(1, 'GIG', 1)], 2: [card(2, 'CAS', 2)] };
+    assert.equal(game.isAIPlayer(1), false);
+    assert.equal(game.isAIPlayer(2), true);
+    assert.equal(modeButtons[index].textContent, ['Casual', 'Agressiva', 'Expert'][index]);
+    assert.equal(game.executeMove(1, 'hand', 0, 0), true);
+    assert.equal(game.state.turn, 2);
+    assert.equal(timers.size, 1);
+    runTimers();
+    assert.equal(game.state.turn, 1);
+    assert.equal(game.state.hands[2].length, 0);
+    assert.equal(timers.size, 0);
+  }
+
+  game.state.turn = 1;
+  game.state.board = Array.from({ length: 9 }, () => []);
+  game.state.hands = { 1: [card(1, 'CAS', 2)], 2: [card(2, 'CAS', 3)] };
+  game.executeMove(1, 'hand', 0, 0);
+  assert.equal(timers.size, 1);
+  game.selectFaction('reinoClassico');
+  click(modeButtons[3]);
+  assert.equal(timers.size, 0);
+  assert.equal(game.state.turn, 1);
+  assert.equal(game.isAIPlayer(2), false);
+  assert.equal(getElement('colorSelect').style.display, 'none');
 });
