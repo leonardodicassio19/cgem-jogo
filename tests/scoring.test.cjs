@@ -39,12 +39,20 @@ function createGame() {
       append(...children) { this.children.push(...children); },
       appendChild(child) { child.parentNode = this; this.children.push(child); return child; },
       insertBefore(child) { child.parentNode = this; this.children.push(child); },
-      addEventListener(type, listener) {
+      addEventListener(type, listener, capture = false) {
         if (!listeners.has(type)) listeners.set(type, []);
-        listeners.get(type).push(listener);
+        listeners.get(type).push({ listener, capture });
       },
       dispatchEvent(event) {
-        (listeners.get(event.type) || []).forEach(listener => listener(event));
+        event.target = this;
+        let stopped = false;
+        event.stopImmediatePropagation = () => { stopped = true; };
+        const handlers = [...(listeners.get(event.type) || [])];
+        handlers.sort((a, b) => Number(b.capture) - Number(a.capture));
+        for (const handler of handlers) {
+          handler.listener(event);
+          if (stopped) break;
+        }
       },
       setAttribute(name, value) { this[name] = value; },
       getAttribute(name) { return this[name] ?? null; },
@@ -55,14 +63,9 @@ function createGame() {
       }
     };
   }
-  const modeButtons = [...html.matchAll(/<button type="button" data-game-mode="([^"]+)" aria-pressed="([^"]+)">([^<]+)<\/button>/g)]
-    .map(([, mode, pressed, label]) => {
-      const button = element('button');
-      button.dataset.gameMode = mode;
-      button.setAttribute('aria-pressed', pressed);
-      button.textContent = label;
-      return button;
-    });
+  const modeMarkup = html.match(/<select id="modeSelect"[^>]*>([\s\S]*?)<\/select>/)[0];
+  const modeOptions = [...modeMarkup.matchAll(/<option value="([^"]+)">([^<]+)<\/option>/g)]
+    .map(([, value, label]) => ({ value, label }));
   const getElement = id => {
     if (!elements.has(id)) {
       const el = element();
@@ -76,10 +79,10 @@ function createGame() {
     getElementById: getElement,
     createElement: element,
     querySelector(selector) { return selector === '#botao-jogar svg' ? element('svg') : null; },
-    querySelectorAll(selector) { return selector === '[data-game-mode]' ? modeButtons : []; },
+    querySelectorAll() { return []; },
     addEventListener() {}
   };
-  getElement('modeSelect').value = 'ai-aggressive';
+  getElement('modeSelect').value = modeOptions[0].value;
   const storage = new Map();
   const sandbox = {
     document, console, Image: class {},
@@ -103,12 +106,16 @@ function createGame() {
     abilityState: { remainingCharges: {}, tempModifiers: [], usedThisTurn: {} }
   });
   const click = target => target.dispatchEvent({ type: 'click', stopPropagation() {} });
+  const changeMode = mode => {
+    getElement('modeSelect').value = mode;
+    getElement('modeSelect').dispatchEvent({ type: 'change' });
+  };
   const runTimers = () => {
     const pending = [...timers.values()];
     timers.clear();
     pending.forEach(callback => callback());
   };
-  return { game: sandbox.game, window: sandbox, getElement, modeButtons, click, runTimers, timers };
+  return { game: sandbox.game, window: sandbox, getElement, modeOptions, modeMarkup, click, changeMode, runTimers, timers };
 }
 
 function card(owner, type, index) {
@@ -247,32 +254,36 @@ test('fim por esgotamento mantém empate real na campanha', () => {
   assert.equal(window.challengeTower.active, false);
 });
 
-test('menu oferece quatro modos e seleciona o 1x1 local sem IA para nenhum jogador', () => {
-  const { game, getElement, modeButtons, click } = createGame();
-  assert.deepEqual(modeButtons.map(button => button.dataset.gameMode), ['ai-casual', 'ai-aggressive', 'ai-expert', 'pvp']);
-  assert.equal(modeButtons[3].textContent, '2 Jogadores Local (1x1)');
-  assert.match(html, /<option value="pvp">2 Jogadores Local \(1x1\)<\/option>/);
+test('menu em cascata oferece quatro modos e seleciona o 1x1 local sem IA para nenhum jogador', () => {
+  const { game, getElement, modeOptions, modeMarkup, changeMode } = createGame();
+  assert.deepEqual(modeOptions, [
+    { value: 'ai-casual', label: '1P vs IA (Casual)' },
+    { value: 'ai-aggressive', label: '1P vs IA (Agressiva)' },
+    { value: 'ai-expert', label: '1P vs IA (Expert)' },
+    { value: 'pvp', label: '2 Jogadores Local (1x1)' }
+  ]);
+  assert.doesNotMatch(modeMarkup, /\bhidden\b/);
+  assert.doesNotMatch(html, /data-game-mode|class="mode-buttons"/);
   game.selectFaction('reinoClassico');
   game.state.hands[1] = [card(1, 'CAS', 0)];
 
-  click(modeButtons[3]);
+  changeMode('pvp');
 
   assert.equal(getElement('modeSelect').value, 'pvp');
   assert.equal(game.state.mode, 'pvp');
   assert.equal(game.state.humanPlayer, 1);
   assert.equal(game.isAIPlayer(1), false);
   assert.equal(game.isAIPlayer(2), false);
-  assert.deepEqual(modeButtons.map(button => button.getAttribute('aria-pressed')), ['false', 'false', 'false', 'true']);
   assert.equal(getElement('colorSelect').style.display, 'none');
   assert.equal(getElement('p2Label').textContent, 'Vermelho (P2)');
   assert.equal(getElement('p2HandTitle').textContent, 'Mão do Vermelho (P2)');
 });
 
 test('cliques na reserva e no tabuleiro alternam P1 e P2 sem agendar jogada automática', () => {
-  const { game, getElement, modeButtons, click, runTimers, timers } = createGame();
+  const { game, getElement, changeMode, click, runTimers, timers } = createGame();
   game.selectFaction('reinoClassico');
   game.state.hands[1] = [card(1, 'CAS', 0)];
-  click(modeButtons[3]);
+  changeMode('pvp');
   timers.clear();
   game.state.hands[1] = [card(1, 'CAS', 0), card(1, 'GIG', 1)];
   game.state.hands[2] = [card(2, 'CAS', 2), card(2, 'GIG', 3)];
@@ -306,16 +317,19 @@ test('cliques na reserva e no tabuleiro alternam P1 e P2 sem agendar jogada auto
 });
 
 test('as dificuldades continuam agendando a IA e mudá-las para local cancela o timer pendente', () => {
-  const { game, getElement, modeButtons, click, runTimers, timers } = createGame();
+  const { game, getElement, changeMode, runTimers, timers } = createGame();
   for (const [index, mode] of ['ai-casual', 'ai-aggressive', 'ai-expert'].entries()) {
-    game.state.mode = mode;
-    game.state.humanPlayer = 1;
-    game.state.turn = 1;
+    game.selectFaction('reinoClassico');
     game.state.board = Array.from({ length: 9 }, () => []);
     game.state.hands = { 1: [card(1, 'CAS', 0), card(1, 'GIG', 1)], 2: [card(2, 'CAS', 2)] };
+    changeMode(mode);
+    assert.equal(game.state.mode, mode);
+    assert.equal(getElement('p2Label').textContent, ['Vermelho (IA Casual)', 'Vermelho (IA Agressiva)', 'Vermelho (IA Expert)'][index]);
+    assert.equal(getElement('p2HandTitle').textContent, ['Reserva do Vermelho (IA Casual)', 'Reserva do Vermelho (IA Agressiva)', 'Reserva do Vermelho (IA Expert)'][index]);
+    assert.equal(getElement('colorSelect').style.display, 'inline-block');
     assert.equal(game.isAIPlayer(1), false);
     assert.equal(game.isAIPlayer(2), true);
-    assert.equal(modeButtons[index].textContent, ['Casual', 'Agressiva', 'Expert'][index]);
+    game.state.hands = { 1: [card(1, 'CAS', 0), card(1, 'GIG', 1)], 2: [card(2, 'CAS', 2)] };
     assert.equal(game.executeMove(1, 'hand', 0, 0), true);
     assert.equal(game.state.turn, 2);
     assert.equal(timers.size, 1);
@@ -331,9 +345,32 @@ test('as dificuldades continuam agendando a IA e mudá-las para local cancela o 
   game.executeMove(1, 'hand', 0, 0);
   assert.equal(timers.size, 1);
   game.selectFaction('reinoClassico');
-  click(modeButtons[3]);
+  changeMode('pvp');
   assert.equal(timers.size, 0);
   assert.equal(game.state.turn, 1);
   assert.equal(game.isAIPlayer(2), false);
   assert.equal(getElement('colorSelect').style.display, 'none');
+});
+
+test('Novo Jogo lê o seletor e inicia a partida no modo selecionado', () => {
+  const { game, getElement, click } = createGame();
+  game.selectFaction('reinoClassico');
+  getElement('modeSelect').value = 'ai-expert';
+  click(getElement('newGameBtn'));
+  assert.equal(game.state.mode, 'ai-expert');
+  assert.equal(getElement('armySelectionModal').classList.contains('open'), true);
+  assert.equal(getElement('p2Label').textContent, 'Vermelho (IA Expert)');
+  click(getElement('startClassicMode'));
+  assert.equal(game.state.mode, 'ai-expert');
+  assert.equal(game.state.hands[1].length, 6);
+  assert.equal(game.isAIPlayer(2), true);
+
+  getElement('modeSelect').value = 'pvp';
+  click(getElement('newGameBtn'));
+  assert.equal(game.state.mode, 'pvp');
+  assert.equal(getElement('p2Label').textContent, 'Vermelho (P2)');
+  click(getElement('startClassicMode'));
+  assert.equal(game.state.mode, 'pvp');
+  assert.equal(game.isAIPlayer(2), false);
+  assert.equal(getElement('armySelectionModal').classList.contains('open'), false);
 });

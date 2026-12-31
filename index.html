@@ -96,20 +96,6 @@
     align-items: center;
   }
 
-  .mode-buttons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-
-  .mode-buttons button { white-space: nowrap; }
-
-  .mode-buttons button[aria-pressed="true"] {
-    background: linear-gradient(180deg, #8a6d1b 0%, #5e480e 100%);
-    color: #fff;
-    border-color: var(--gold-bright);
-  }
-
   select, button {
     background: #2b2018;
     color: var(--parchment);
@@ -1290,16 +1276,10 @@
     <div class="subtitle">v7 Ilustrada • Hierarquia Medieval (Arqueiro Nv.3 &gt; Espadachim Nv.2)</div>
   </div>
   <div class="controls-bar">
-    <div class="mode-buttons" role="group" aria-label="Modo de Jogo">
-      <button type="button" data-game-mode="ai-casual" aria-pressed="true">Casual</button>
-      <button type="button" data-game-mode="ai-aggressive" aria-pressed="false">Agressiva</button>
-      <button type="button" data-game-mode="ai-expert" aria-pressed="false">Expert</button>
-      <button type="button" data-game-mode="pvp" aria-pressed="false">2 Jogadores Local (1x1)</button>
-    </div>
-    <select id="modeSelect" title="Modo de Jogo" hidden>
-      <option value="ai-casual">Casual</option>
-      <option value="ai-aggressive">Agressiva</option>
-      <option value="ai-expert">Expert</option>
+    <select id="modeSelect" title="Modo de Jogo" aria-label="Modo de Jogo">
+      <option value="ai-casual">1P vs IA (Casual)</option>
+      <option value="ai-aggressive">1P vs IA (Agressiva)</option>
+      <option value="ai-expert">1P vs IA (Expert)</option>
       <option value="pvp">2 Jogadores Local (1x1)</option>
     </select>
     <button id="undoBtn" title="Desfazer jogada (Z)" disabled>↩ Desfazer</button>
@@ -1312,7 +1292,7 @@
   <div class="player-badge p1" id="badgeP1">
     <span class="p-dot"></span>
     <div>
-      <div><strong>Azul (P1)</strong> <span class="series-pill" id="seriesP1">Série: 0</span></div>
+      <div><strong id="p1Label">Azul (P1)</strong> <span class="series-pill" id="seriesP1">Série: 0</span></div>
       <div style="font-size:0.72rem;color:#b8cde8;">Pontos: <span class="score-num" id="scoreP1">0</span></div>
     </div>
   </div>
@@ -1324,7 +1304,7 @@
   <div class="player-badge p2" id="badgeP2">
     <span class="p-dot"></span>
     <div>
-      <div><strong id="p2Label">Vermelho (IA)</strong> <span class="series-pill" id="seriesP2">Série: 0</span></div>
+      <div><strong id="p2Label">Vermelho (IA Casual)</strong> <span class="series-pill" id="seriesP2">Série: 0</span></div>
       <div style="font-size:0.72rem;color:#e8b8b8;">Pontos: <span class="score-num" id="scoreP2">0</span></div>
     </div>
   </div>
@@ -2227,12 +2207,12 @@ function resolveCardAbility(timing, context, gameState) {
   const seriesP2El = document.getElementById('seriesP2');
   const badgeP1 = document.getElementById('badgeP1');
   const badgeP2 = document.getElementById('badgeP2');
+  const p1Label = document.getElementById('p1Label');
   const p2Label = document.getElementById('p2Label');
   const p1HandTitle = document.getElementById('p1HandTitle') || (handP1El && handP1El.previousElementSibling ? handP1El.previousElementSibling.querySelector('span') : null);
   const p2HandTitle = document.getElementById('p2HandTitle');
   const statusBanner = document.getElementById('statusBanner');
   const modeSelect = document.getElementById('modeSelect');
-  const modeButtons = document.querySelectorAll('[data-game-mode]');
   const undoBtn = document.getElementById('undoBtn');
   const newGameBtn = document.getElementById('newGameBtn');
   const rulesBtn = document.getElementById('rulesBtn');
@@ -2249,7 +2229,6 @@ function resolveCardAbility(timing, context, gameState) {
   const colorSelect = document.createElement('select');
   colorSelect.id = 'colorSelect';
   colorSelect.className = modeSelect.className;
-  colorSelect.style.marginLeft = '6px';
   colorSelect.innerHTML = `
     <option value="1">🔵 Jogar de Azul</option>
     <option value="2">🔴 Jogar de Vermelho</option>
@@ -2257,10 +2236,12 @@ function resolveCardAbility(timing, context, gameState) {
   modeSelect.parentNode.insertBefore(colorSelect, modeSelect.nextSibling);
 
   function syncModeControls() {
-    modeButtons.forEach(button => {
-      button.setAttribute('aria-pressed', String(button.dataset.gameMode === state.mode));
-    });
+    state.humanPlayer = state.mode === 'pvp' ? 1 : parseInt(colorSelect.value, 10) || 1;
     colorSelect.style.display = state.mode === 'pvp' ? 'none' : 'inline-block';
+    if (p1Label) p1Label.textContent = getPlayerName(1);
+    if (p2Label) p2Label.textContent = getPlayerName(2);
+    if (p1HandTitle) p1HandTitle.textContent = isAIPlayer(1) ? `Reserva do ${getPlayerName(1)}` : 'Mão do Azul (P1)';
+    if (p2HandTitle) p2HandTitle.textContent = isAIPlayer(2) ? `Reserva do ${getPlayerName(2)}` : 'Mão do Vermelho (P2)';
   }
 
   function isAIPlayer(player) {
@@ -2692,7 +2673,6 @@ function resolveCardAbility(timing, context, gameState) {
       aiTimer = null;
     }
     state.mode = modeSelect.value;
-    state.humanPlayer = state.mode === 'pvp' ? 1 : parseInt(colorSelect.value, 10) || 1;
     syncModeControls();
 
     state.turn = 1;
@@ -2751,10 +2731,6 @@ function resolveCardAbility(timing, context, gameState) {
     state.aquilesMoraleTurns = 0;
     state.bushidoActive = false;
     state.bushidoSource = null;
-
-    if (p2Label) p2Label.textContent = getPlayerName(2);
-    if (p1HandTitle) p1HandTitle.textContent = isAIPlayer(1) ? 'Reserva do Azul (IA)' : 'Mão do Azul (P1)';
-    if (p2HandTitle) p2HandTitle.textContent = isAIPlayer(2) ? 'Reserva do Vermelho (IA)' : 'Mão do Vermelho (P2)';
 
     gameOverModal.classList.remove('open');
     updateSeriesUI();
@@ -4859,10 +4835,10 @@ gameOverModal.classList.add('open');
       undoMove();
     }
   });
-  modeSelect.addEventListener('change', () => {
+  function applyModeSelection() {
     if (dragAnimation) {
       modeSelect.value = state.mode;
-      return;
+      return false;
     }
     state.mode = modeSelect.value;
     if (state.mode === 'pvp') {
@@ -4874,22 +4850,23 @@ gameOverModal.classList.add('open');
     }
     syncModeControls();
     updateFactionModeButtons();
-    if (state.mode === 'pvp' && (state.hands[1].length || state.hands[2].length ||
-        state.board.some(stack => stack.length))) {
+    return true;
+  }
+
+  modeSelect.addEventListener('change', () => {
+    if (!applyModeSelection()) return;
+    if (state.hands[1].length || state.hands[2].length ||
+        state.board.some(stack => stack.length)) {
       originalInitGame();
     } else {
       initGame();
     }
   });
-  modeButtons.forEach(button => {
-    button.addEventListener('click', () => {
-      if (button.dataset.gameMode === state.mode) return;
-      modeSelect.value = button.dataset.gameMode;
-      modeSelect.dispatchEvent({ type: 'change' });
-    });
-  });
   syncModeControls();
-  colorSelect.addEventListener('change', initGame);
+  colorSelect.addEventListener('change', () => {
+    syncModeControls();
+    initGame();
+  });
   newGameBtn.addEventListener('click', initGame);
   undoBtn.addEventListener('click', undoMove);
   undoEndBtn.addEventListener('click', undoMove);
@@ -5403,6 +5380,7 @@ gameOverModal.classList.add('open');
   newGameBtn.addEventListener('click', (event) => {
     event.stopImmediatePropagation();
     if (epilogueActive) return;
+    if (!applyModeSelection()) return;
     if (window.limparPreviewCartas) window.limparPreviewCartas();
     armySelectionModal.classList.add('open');
     updateArmyResources();
